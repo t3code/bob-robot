@@ -1,0 +1,105 @@
+{
+ "units": "mm, Grad, Gramm",
+ "frame": "x vorn, y links, z oben; Ursprung: Koerpermitte auf der Hueftebene",
+ "legs": {
+  "LF": {
+   "cad_name": "fr",
+   "variant": "A",
+   "hip_xy": [
+    26.0,
+    26.0
+   ],
+   "mount_yaw_deg": 90.0,
+   "toe_side_mm": -6.4
+  },
+  "LR": {
+   "cad_name": "rr",
+   "variant": "B",
+   "hip_xy": [
+    -26.0,
+    26.0
+   ],
+   "mount_yaw_deg": 90.0,
+   "toe_side_mm": 6.4
+  },
+  "RF": {
+   "cad_name": "fl",
+   "variant": "B",
+   "hip_xy": [
+    26.0,
+    -26.0
+   ],
+   "mount_yaw_deg": 270.0,
+   "toe_side_mm": 6.4
+  },
+  "RR": {
+   "cad_name": "rl",
+   "variant": "A",
+   "hip_xy": [
+    -26.0,
+    -26.0
+   ],
+   "mount_yaw_deg": 270.0,
+   "toe_side_mm": -6.4
+  }
+ },
+ "link": {
+  "hip_to_knee_r": 24,
+  "knee_z": 8.8,
+  "thigh_len": 43.174,
+  "ankle_to_sole_z": 17,
+  "ankle_to_sole_center_r": 6.46,
+  "toe_offset_tangential": 6.4,
+  "parallelogram": [
+   12,
+   23
+  ]
+ },
+ "limits": {
+  "hip_out_mech": [
+   -18,
+   60
+  ],
+  "hip_out_soft": [
+   -12,
+   36
+  ],
+  "lift_mech": [
+   -12,
+   70
+  ],
+  "lift_soft": [
+   -2,
+   65
+  ]
+ },
+ "heights": {
+  "formula": "knie_ueber_boden = 17 + 43.174*sin(lift); bauch = knie - 9.8; tiefster_punkt(Hueftarm) = knie - 14.8",
+  "arm_touches_ground_at_lift": -2.9
+ },
+ "mass": {
+  "base": 213.9,
+  "per_leg": {
+   "hip": 29.3,
+   "thigh": 7.4,
+   "link": 3.5,
+   "foot": 10.9
+  },
+  "total": 418.3
+ },
+ "com_base_mm": [
+  0.6,
+  -0.0,
+  15.7
+ ],
+ "servo": {
+  "type": "MF90 / MG90-Klasse",
+  "stall_Nm_assumed": 0.18,
+  "speed_deg_s_assumed": 500
+ },
+ "print_envelope_mm": [
+  205.1,
+  109.2,
+  71.8
+ ]
+}

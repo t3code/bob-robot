@@ -1,0 +1,8 @@
+.tools/
+.tmp/
+.pio/
+.vscode/
+__pycache__/
+board.local
+web/dist/
+firmware/data/*.gz

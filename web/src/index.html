@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060A0B">
+<title>BOB-01</title>
+<link rel="icon" href="data:,">
+<!--CSS-->
+</head>
+<body>
+<div id="app">
+  <header>
+    <strong>BOB-01</strong>
+    <span id="link" class="stat" role="status">VERBINDE</span>
+    <span id="state" class="stat hud" role="status"></span>
+    <span class="grow"></span>
+    <span class="stat wide" title="Der Roboterakku wird nicht gemessen">AKKU EXT</span>
+    <span id="rssi" class="stat wide"></span>
+    <button id="menu" aria-expanded="false">MENÜ</button>
+    <button id="power" class="primary" disabled>AN</button>
+  </header>
+
+  <main>
+    <div id="stickL" class="stick" aria-label="Laufen und drehen"><span class="hint">LAUFEN</span><i class="base"><b></b></i></div>
+    <div id="view">
+      <canvas id="gl"></canvas><canvas id="hud"></canvas>
+      <button id="take" hidden>STEUERUNG ÜBERNEHMEN</button>
+    </div>
+    <div id="stickR" class="stick" aria-label="Körper neigen"><span class="hint">NEIGEN</span><i class="base"><b></b></i></div>
+    <label id="heightBox"><span>HÖHE</span><input id="height" type="range" min="-100" max="100" value="0" aria-label="Körperhöhe"></label>
+  </main>
+
+  <footer>
+    <button id="stop">NOT-HALT</button>
+    <div id="quick" role="group" aria-label="Gesten"></div>
+    <button id="tempo"><span>TEMPO</span><i></i><i></i><i></i></button>
+  </footer>
+  <span id="note" role="status" aria-live="polite"></span>
+
+  <section id="panel" hidden>
+    <nav>
+      <button data-page="gestures">GESTEN</button><button data-page="eyes">AUGEN</button><button data-page="telemetry">TELEMETRIE</button><button data-page="calibration">KALIBRIERUNG</button><button data-page="settings">EINSTELLUNGEN</button>
+      <span class="grow"></span><button id="close">ZURÜCK</button>
+    </nav>
+    <div class="page" id="gestures"><p id="gestureHint"></p><div class="grid" id="gestureGrid"></div></div>
+    <div class="page" id="eyes">
+      <div class="grid" id="eyeGrid"></div>
+      <div id="lookPad" aria-label="Blick lenken"><span class="hint">BLICK LENKEN</span><b></b></div>
+    </div>
+    <div class="page" id="telemetry"><div id="bars"></div><dl id="facts"></dl></div>
+    <div class="page" id="calibration">
+      <div class="col">
+        <p id="calHint"></p>
+        <div class="row"><button id="calStart">STARTEN</button><button id="calMid">MITTE</button><button id="calEnd">BEENDEN</button></div>
+        <div id="joints"></div>
+        <div class="row"><button id="calSave">SPEICHERN</button><button id="calExport">EXPORT</button><button id="calImport">IMPORT</button></div>
+        <input id="calFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="col" id="jointBox">
+        <h2 id="jointName"></h2>
+        <p id="jointHint"></p>
+        <div class="row"><button id="twitch">ZUCKEN</button><button id="flip">RICHTUNG UMKEHREN</button></div>
+        <div class="step"><span>NULLPUNKT</span><button data-edit="trim" data-by="-1" aria-label="Nullpunkt kleiner">−</button><output id="trim"></output><button data-edit="trim" data-by="1" aria-label="Nullpunkt größer">+</button></div>
+        <div class="step"><span>MASSSTAB</span><button data-edit="scale" data-by="-0.2" aria-label="Maßstab kleiner">−</button><output id="scale"></output><button data-edit="scale" data-by="0.2" aria-label="Maßstab größer">+</button></div>
+        <div class="step"><span>PIN</span><select id="pin" aria-label="Pin"></select></div>
+        <div class="row"><button data-goto="min"></button><button data-goto="mount"></button><button data-goto="max"></button><button id="hold">ANHALTEN</button></div>
+        <button id="confirm" class="primary">GELENK PASST</button>
+      </div>
+    </div>
+    <div class="page" id="settings">
+      <div class="row"><button id="sound" aria-pressed="true">TÖNE</button><button id="level">NULLLAGE SPEICHERN</button></div>
+      <p>Nulllage: BOB steht auf ebenem Boden und bewegt sich nicht. Danach zeigt der Horizont dort 0 Grad.</p>
+      <p>Linker Daumen: laufen und drehen. Rechter Daumen: Körper neigen, beim Loslassen federt er zurück.</p>
+      <p>An den Beinen gibt es Quetschstellen. Kinder steuern nur unter Aufsicht.</p>
+      <p>NOT-HALT macht alle Servos sofort stromlos, BOB sackt dann zusammen. Ganz aus ist er erst am Schalter des Akkus.</p>
+    </div>
+  </section>
+
+  <dialog id="ask"><p id="askText"></p><div class="row"><button id="askNo">NEIN</button><button id="askYes" class="primary">JA</button></div></dialog>
+</div>
+<!--JS-->
+</body>
+</html>

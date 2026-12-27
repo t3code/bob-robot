@@ -1,0 +1,16 @@
+/* Erzeugt aus design/tokens.json mit tools/gen_tokens.py. Nicht von Hand ändern. */
+:root {
+  --color-background: #060A0B;
+  --color-surface: #0B1213;
+  --color-line: #1D3A38;
+  --color-hud: #73FFD9;
+  --color-text-muted: #5D8580;
+  --color-active: #FF8A1F;
+  --color-alarm: #FF3B30;
+  --color-alarm-fill: #A81C16;
+  --size-corner-cut: 8px;
+  --size-line-width: 1px;
+  --size-touch-min-phone: 44px;
+  --size-touch-min-display: 56px;
+  --size-display-safe-inset: 16px;
+}

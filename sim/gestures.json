@@ -1,0 +1,111 @@
+{
+ "_": "Gesten als Daten. dt: Sekunden seit dem vorigen Schlüsselbild. b: Körper h Höhe(lift), r links hoch, p Nase hoch, y nach links, hip. legs: einzelne Beine [hip_out, lift]. pose: benannte Beinstellung aus poses. e: Augen, look: [links, oben] je -1..1 aus Sicht des Roboters, beep: Töne in Hz am Handy, ease: smooth oder linear. repeat und circle sind Abkürzungen. Jede Geste beginnt und endet im Stand. Nach Änderungen: python tools/gen_gestures.py und python sim/run.py gestures",
+ "expressions": {
+  "neutral": "NEUTRAL", "happy": "FROH", "delighted": "SEHR FROH", "sad": "TRAURIG", "angry": "WÜTEND", "suspicious": "MISSTRAUISCH",
+  "surprised": "ERSTAUNT", "love": "VERLIEBT", "tired": "MÜDE", "sleeping": "SCHLÄFT", "dizzy": "SCHWINDELIG", "crossed": "X-AUGEN",
+  "wink_left": "ZWINKERN LINKS", "wink_right": "ZWINKERN RECHTS", "cool": "COOL", "loading": "LADEN", "battery_low": "AKKU LEER", "searching": "SUCHT VERBINDUNG"
+ },
+ "poses": {
+  "_": "Dreibeinstand: Schwerpunkt sicher zwischen LF, LR und RR, auch wenn er 6 mm anders liegt. Per Simulation ausgesucht.",
+  "tripod": {"LF": [32, 40], "RF": [12, 40], "LR": [-6, 34], "RR": [-12, 40]}
+ },
+ "gestures": [
+  {"id": "wave", "title": "WINKEN", "keys": [
+   {"dt": 0.5, "pose": "tripod", "e": "happy", "look": [-0.5, 0.4], "beep": [660, 880]},
+   {"dt": 0.4, "pose": "tripod", "legs": {"RF": [22, 6]}},
+   {"repeat": 3, "keys": [
+    {"dt": 0.24, "pose": "tripod", "legs": {"RF": [35, 4]}},
+    {"dt": 0.24, "pose": "tripod", "legs": {"RF": [10, 4]}}]},
+   {"dt": 0.4, "pose": "tripod"},
+   {"dt": 0.4, "e": "wink_left"}, {"dt": 0.3, "e": "neutral"}]},
+  {"id": "bow", "title": "VERBEUGEN", "keys": [
+   {"dt": 0.8, "b": {"h": 36, "p": -8}, "e": "happy", "look": [0, -0.8], "beep": [520, 440]},
+   {"dt": 0.7, "b": {"h": 36, "p": -8}}, {"dt": 0.8, "look": [0, 0]}, {"dt": 0.2, "e": "neutral"}]},
+  {"id": "nod", "title": "NICKEN", "keys": [
+   {"repeat": 3, "keys": [
+    {"dt": 0.24, "b": {"p": -6}, "e": "happy", "look": [0, -0.7], "beep": [700]},
+    {"dt": 0.24, "b": {"p": 4}, "look": [0, 0.5]}]},
+   {"dt": 0.3, "look": [0, 0], "e": "neutral"}]},
+  {"id": "shake_head", "title": "KOPFSCHÜTTELN", "keys": [
+   {"dt": 0.2, "b": {"y": 9}, "e": "suspicious", "look": [0.9, 0], "beep": [300]},
+   {"repeat": 2, "keys": [
+    {"dt": 0.3, "b": {"y": -9}, "look": [-0.9, 0], "beep": [260]}, {"dt": 0.3, "b": {"y": 9}, "look": [0.9, 0], "beep": [300]}]},
+   {"dt": 0.3, "look": [0, 0], "e": "neutral"}]},
+  {"id": "hula", "title": "HULA", "keys": [
+   {"circle": {"amp": 6, "turns": 1, "dur": 1.6}, "e": "happy", "beep": [520, 660, 780]}, {"dt": 0.2, "e": "neutral", "look": [0, 0]}]},
+  {"id": "hula3", "title": "HULA x3", "keys": [
+   {"circle": {"amp": 7, "turns": 3, "dur": 3.9}, "e": "delighted", "beep": [520, 660, 780, 660, 780, 1040]}, {"dt": 0.3, "e": "neutral", "look": [0, 0]}]},
+  {"id": "pushups", "title": "LIEGESTÜTZE", "keys": [
+   {"repeat": 4, "keys": [
+    {"dt": 0.5, "b": {"h": 16}, "e": "angry", "beep": [220]}, {"dt": 0.45, "b": {"h": 48}, "beep": [330]}]},
+   {"dt": 0.3, "e": "delighted", "beep": [660, 880]}, {"dt": 0.5}, {"dt": 0.1, "e": "neutral"}]},
+  {"id": "stretch", "title": "DEHNEN", "keys": [
+   {"dt": 0.9, "b": {"h": 38, "p": -8}, "legs": {"LF": [30, 19], "RF": [30, 19]}, "e": "tired", "look": [0, -0.4], "beep": [330, 300]},
+   {"dt": 0.9, "b": {"h": 38, "p": -8}, "legs": {"LF": [34, 16], "RF": [34, 16]}},
+   {"dt": 1.0, "b": {"h": 38, "p": 8}, "legs": {"LR": [28, 19], "RR": [28, 19]}, "look": [0, 0.6]},
+   {"dt": 0.8, "b": {"h": 38, "p": 8}, "legs": {"LR": [32, 16], "RR": [32, 16]}, "e": "delighted"},
+   {"dt": 0.8, "look": [0, 0], "beep": [520]}, {"dt": 0.2, "e": "neutral"}]},
+  {"id": "dance", "title": "TANZ", "keys": [
+   {"repeat": 4, "keys": [
+    {"dt": 0.3, "b": {"h": 44, "r": 7, "y": 6}, "e": "delighted", "look": [0.7, 0], "beep": [523]},
+    {"dt": 0.3, "b": {"h": 34, "y": 0}, "beep": [659]},
+    {"dt": 0.3, "b": {"h": 44, "r": -7, "y": -6}, "look": [-0.7, 0], "beep": [784]},
+    {"dt": 0.3, "b": {"h": 34, "y": 0}, "beep": [659]}]},
+   {"dt": 0.3, "look": [0, 0], "e": "neutral"}]},
+  {"id": "ripple", "title": "WELLE", "keys": [
+   {"repeat": 2, "keys": [
+    {"dt": 0.25, "legs": {"LF": [0, 54]}, "e": "happy", "look": [0.6, 0], "beep": [440]},
+    {"dt": 0.25, "legs": {"RF": [0, 54]}, "look": [-0.6, 0], "beep": [554]},
+    {"dt": 0.25, "legs": {"RR": [0, 54]}, "beep": [659]},
+    {"dt": 0.25, "legs": {"LR": [0, 54]}, "look": [0.6, 0], "beep": [880]}]},
+   {"dt": 0.3, "look": [0, 0], "e": "neutral"}]},
+  {"id": "shiver", "title": "ZITTERN", "keys": [
+   {"dt": 0.3, "b": {"h": 34}, "e": "surprised"},
+   {"repeat": 11, "keys": [
+    {"dt": 0.06, "b": {"h": 34, "r": 1.5, "y": 1.5}, "ease": "linear", "beep": [180]}, {"dt": 0.06, "b": {"h": 34, "r": -1.5, "y": -1.5}, "ease": "linear"}]},
+   {"dt": 0.4, "e": "neutral"}]},
+  {"id": "joy", "title": "FREUEN", "keys": [
+   {"repeat": 4, "keys": [
+    {"dt": 0.2, "b": {"h": 30}, "e": "delighted", "look": [0, -0.2], "beep": [660]}, {"dt": 0.2, "b": {"h": 54}, "look": [0, 0.5], "beep": [990]}]},
+   {"dt": 0.25, "look": [0, 0]}, {"dt": 0.3, "e": "neutral"}]},
+  {"id": "sniff", "title": "SCHNÜFFELN", "keys": [
+   {"dt": 0.5, "b": {"h": 34, "p": -6, "y": 7}, "e": "suspicious", "look": [0.6, -0.8]},
+   {"repeat": 3, "keys": [{"dt": 0.12, "b": {"h": 34, "p": -8, "y": 7}, "beep": [1400]}, {"dt": 0.12, "b": {"h": 34, "p": -5, "y": 7}}]},
+   {"dt": 0.6, "b": {"h": 34, "p": -6, "y": -7}, "look": [-0.6, -0.8]},
+   {"repeat": 3, "keys": [{"dt": 0.12, "b": {"h": 34, "p": -8, "y": -7}, "beep": [1400]}, {"dt": 0.12, "b": {"h": 34, "p": -5, "y": -7}}]},
+   {"dt": 0.4, "b": {"h": 42, "p": 3}, "e": "surprised", "look": [0, 0.4], "beep": [880, 1320]}, {"dt": 0.4}, {"dt": 0.1, "e": "neutral", "look": [0, 0]}]},
+  {"id": "paw", "title": "PFOTE GEBEN", "keys": [
+   {"dt": 0.5, "pose": "tripod", "e": "happy", "look": [-0.3, -0.2], "beep": [600]},
+   {"dt": 0.5, "pose": "tripod", "legs": {"RF": [30, 6]}},
+   {"dt": 0.7, "pose": "tripod", "legs": {"RF": [30, 6]}},
+   {"repeat": 3, "keys": [
+    {"dt": 0.2, "pose": "tripod", "legs": {"RF": [30, 16]}, "e": "delighted", "beep": [800]},
+    {"dt": 0.2, "pose": "tripod", "legs": {"RF": [30, 4]}}]},
+   {"dt": 0.5, "pose": "tripod"}, {"dt": 0.4, "look": [0, 0]}, {"dt": 0.1, "e": "neutral"}]},
+  {"id": "look_around", "title": "UMSCHAUEN", "keys": [
+   {"dt": 0.5, "b": {"y": 11, "p": 2}, "look": [1, 0.2], "beep": [500]}, {"dt": 0.6, "b": {"y": 11, "p": 2}},
+   {"dt": 0.8, "b": {"y": -11, "p": 2}, "look": [-1, 0.2], "beep": [560]}, {"dt": 0.6, "b": {"y": -11, "p": 2}},
+   {"dt": 0.5, "b": {"p": 7}, "look": [0, 1], "e": "surprised", "beep": [640]}, {"dt": 0.5, "b": {"p": 7}},
+   {"dt": 0.4, "look": [0, 0], "e": "neutral"}]},
+  {"id": "doze", "title": "EINSCHLAFEN", "keys": [
+   {"dt": 1.0, "b": {"h": 26, "p": -3}, "e": "tired", "look": [0, -0.5], "beep": [300]},
+   {"dt": 0.3, "b": {"h": 34}, "e": "neutral", "look": [0, 0]}, {"dt": 0.4, "b": {"h": 34}},
+   {"dt": 1.3, "b": {"h": 8, "p": -1}, "e": "tired", "look": [0, -0.6], "beep": [260, 220]},
+   {"dt": 0.3, "b": {"h": 8, "p": -1}, "e": "sleeping"},
+   {"dt": 0.9, "b": {"h": 11, "p": -1}}, {"dt": 0.9, "b": {"h": 8, "p": -1}},
+   {"dt": 0.35, "b": {"h": 45}, "e": "surprised", "look": [0, 0], "beep": [900, 1200]}, {"dt": 0.5, "b": {"h": 45}},
+   {"dt": 0.4, "e": "neutral"}]},
+  {"id": "startle", "title": "ERSCHRECKEN", "keys": [
+   {"dt": 0.2, "b": {"h": 26, "p": 4}, "e": "surprised", "beep": [1400, 1100, 700]}, {"dt": 0.5, "b": {"h": 26, "p": 4}},
+   {"repeat": 5, "keys": [
+    {"dt": 0.06, "b": {"h": 26, "p": 4, "y": 1.5}, "ease": "linear"}, {"dt": 0.06, "b": {"h": 26, "p": 4, "y": -1.5}, "ease": "linear"}]},
+   {"dt": 0.3, "b": {"h": 26, "p": 4}, "e": "suspicious", "look": [0.9, 0]}, {"dt": 0.4, "b": {"h": 26, "p": 4}, "look": [-0.9, 0]},
+   {"dt": 0.6, "e": "neutral", "look": [0, 0]}]},
+  {"id": "victory", "title": "SIEGERTANZ", "keys": [
+   {"repeat": 3, "keys": [{"dt": 0.18, "b": {"h": 32}, "e": "delighted", "beep": [523]}, {"dt": 0.18, "b": {"h": 52}, "beep": [659]}]},
+   {"dt": 0.18, "beep": [784]}, {"circle": {"amp": 7, "turns": 2, "dur": 2.4}, "e": "love"},
+   {"repeat": 2, "keys": [
+    {"dt": 0.25, "b": {"h": 46, "r": 7}, "e": "delighted", "look": [0.6, 0], "beep": [784]}, {"dt": 0.25, "b": {"h": 46, "r": -7}, "look": [-0.6, 0], "beep": [1046]}]},
+   {"dt": 0.3, "e": "cool", "look": [0, 0], "beep": [1318]}, {"dt": 0.9}, {"dt": 0.1, "e": "neutral"}]}
+ ]
+}
