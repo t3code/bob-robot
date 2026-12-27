@@ -11,6 +11,9 @@ namespace eyes {
 constexpr int kWidthPx = 128;
 constexpr int kHeightPx = 64;
 constexpr int kPages = kHeightPx / 8;
+constexpr int kVisibleHeightPx = 62;   // die untersten zwei Zeilen verdeckt das Gehäuse
+constexpr int kDefaultRaisePx = 5;     // Modul sitzt 1 mm tiefer als die Fenstermitte
+constexpr int kMaxRaisePx = 10;
 
 struct Face {
   Expression expression = Expression::Neutral;
@@ -34,6 +37,7 @@ struct Picture {
   float open = 1;        // Symbole: 0 zu .. 1 offen
   float gazeXPx = 0, gazeYPx = 0;
   float shiftXPx = 0, shiftYPx = 0;  // langsames Wandern gegen Einbrennen
+  float centerYPx = kHeightPx / 2;
   uint32_t timeMs = 0;
 };
 
@@ -41,6 +45,7 @@ class Animator {
  public:
   explicit Animator(uint32_t seed = 1) : random_(seed ? seed : 1) {}
   Picture update(uint32_t nowMs, const Face& face);
+  void setRaise(int px) { raisePx_ = px < 0 ? 0 : px > kMaxRaisePx ? kMaxRaisePx : px; }
 
  private:
   uint32_t randomBelow(uint32_t limit);
@@ -54,6 +59,7 @@ class Animator {
   Symbol symbol_ = Symbol::None;
   float symbolOpen_ = 1;
   bool started_ = false;
+  int raisePx_ = kDefaultRaisePx;
 };
 
 struct ColumnRange {
@@ -73,7 +79,7 @@ class Frame {
 
  private:
   void set(int x, int y) {
-    if (x >= 0 && x < kWidthPx && y >= 0 && y < kHeightPx) pages_[y / 8][x] |= 1 << (y % 8);
+    if (x >= 0 && x < kWidthPx && y >= 0 && y < kVisibleHeightPx) pages_[y / 8][x] |= 1 << (y % 8);
   }
   void fillEye(const EyeShape& eye, bool innerIsRight, float shiftXPx, float shiftYPx, float pupilXPx, float pupilYPx);
   template <typename Inside>

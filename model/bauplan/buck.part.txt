@@ -1,0 +1,13 @@
+partdown 2
+part "Spannungswandler Mini-360" {
+  material "FR4"
+  color "#1f7a5c"
+  mass 1.2 g
+  bought
+  designation "DSN-MINI-360, 5 V"
+  sketch board_plan on xy { board = rect(17, 11) }
+  board = extrude(board_plan, 1.2)
+  sketch coil_plan on xy(1) { coil = rect(6.6, 6.6, center: [2.5, 0]) }
+  coil = extrude(coil_plan, 3)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -129,7 +129,7 @@ motion::Pose Brain::activePose(float dtS) {
   motion::GaitParams gait;
   gait.forward = smooth_.forward;
   gait.turnLeft = smooth_.turnLeft;
-  gait.heightLiftDeg = std::max(heightDeg, motion::kSwingLiftDeg + 10);
+  gait.heightLiftDeg = heightDeg;
   gait.periodS = periodS_;
   return motion::blend(motion::bodyPose(body), motion::gait(gaitTimeS_, gait), walkBlend_);
 }

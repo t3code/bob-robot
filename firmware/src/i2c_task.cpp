@@ -6,6 +6,7 @@
 #include "board.h"
 #include "face.h"
 #include "motion_task.h"
+#include "storage.h"
 
 namespace {
 
@@ -33,6 +34,7 @@ EyeRequest eyeRequest;       // geschützt durch stateLock
 portMUX_TYPE stateLock = portMUX_INITIALIZER_UNLOCKED;
 volatile bool touchEdge = false;
 volatile bool scanRequested = false;
+volatile int eyeRaisePx = eyes::kDefaultRaisePx;
 uint8_t oledAddress = board::kI2cAddrEyes;  // nur im I2C-Task benutzt
 
 void IRAM_ATTR onTouchEdge() { touchEdge = true; }
@@ -283,6 +285,7 @@ void run(void*) {
       in.touching = touching;
       in.touchX = gazeX;
       in.touchY = gazeY;
+      animator.setRaise(eyeRaisePx);
       wanted.draw(animator.update(nowMs, brain::faceFor(in)));
       if (oledFound) nextPage = 0;
     }
@@ -311,6 +314,7 @@ void run(void*) {
 namespace i2c_task {
 
 void begin() {
+  eyeRaisePx = storage::loadEyeRaisePx();
   Wire.setBufferSize(eyes::kWidthPx + 8);
   Wire.begin(board::kPins.i2cSda, board::kPins.i2cScl, kBusHz);
   Wire.setTimeOut(kBusTimeoutMs);
@@ -320,6 +324,8 @@ void begin() {
   }
   xTaskCreatePinnedToCore(run, "i2c", 8192, nullptr, 3, nullptr, 1);
 }
+
+void setEyeRaise(int px) { eyeRaisePx = px; }
 
 void requestScan() { scanRequested = true; }
 

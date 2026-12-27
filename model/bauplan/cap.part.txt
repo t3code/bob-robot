@@ -1,0 +1,71 @@
+partdown 2
+part "Servokappe" {
+  material "PLA"
+  color "#1b1c1f"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  // Nullpunkt wie beim Hüftbügel: Hüftachse auf Höhe des Gehäusebodens, x zeigt nach außen
+  param side: count = 1 in -1..1 "Ausführung, 1 oder -1"
+  // Ein Radius für alle Außenkanten, bei allen Teilen gleich
+  param edge_r: length = 0.6 in 0.3..0.8 "Kantenradius"
+  param front_q: length = 29.5 in 29.2..29.8 "Vorderseite ab Bügelrücken"
+  param knee_z: length = 8.8 in 8.8..11 "Höhe der Knieachse"
+  // Quermaß ab der Rückseite des Bügels wie dort. Seite 1 und -1 sind Spiegelbilder
+  let yb = formula(q, is: side * (9 - q))
+
+  param head_q: length = 27.25 in 26.6..27.6 "Auflage der Schraubenköpfe"
+  param corner_r: length = 3 in 1..4 "Radius der Eckkanten"
+
+  // Haube: unten so groß wie die Stirnfläche des Bügels, nach vorn verjüngt
+  sketch foot_plan on xz(-yb(24.15)) { outline = polygon([[16, knee_z - 13.4], [28.6, knee_z - 13.4], [32.2, knee_z - 9.8], [32.2, knee_z + 21.8], [28.6, knee_z + 25.4], [16, knee_z + 25.4]]) }
+  sketch face_plan on xz(-yb(front_q)) { outline = polygon([[17, knee_z - 11.8], [28, knee_z - 11.8], [31, knee_z - 8.8], [31, knee_z + 20.8], [28, knee_z + 23.8], [17, knee_z + 23.8]]) }
+  hood = loft([foot_plan, face_plan])
+  // Die Eckflächen gehen weich in ihre Nachbarn über
+  corner_soft = fillet(edges(near: [28.3, yb((24.15 + front_q) / 2), knee_z - 12.6]) + edges(near: [31.6, yb((24.15 + front_q) / 2), knee_z - 9.3]) + edges(near: [31.6, yb((24.15 + front_q) / 2), knee_z + 21.3]) + edges(near: [28.3, yb((24.15 + front_q) / 2), knee_z + 24.6]) + edges(near: [16.5, yb((24.15 + front_q) / 2), knee_z + 24.6]) + edges(near: [16.5, yb((24.15 + front_q) / 2), knee_z - 12.6]), corner_r)
+  // Vordere Kanten weich
+  soft_hood = fillet(edges(hood.sides, hood.end) + edges(corner_soft, hood.end), edge_r)
+  // An der Fuge zum Hüftbügel nur leicht gebrochen
+  param seam_r: length = 0.2 in 0.1..0.6 "Radius an der Fuge zum Hüftbügel"
+  soft_seam = fillet(edges(hood.sides, hood.start) + edges(corner_soft, hood.start), seam_r)
+  // Die flache Rückseite drückt auf die Servolaschen, so klemmt eine Schraube Kappe und Servo gemeinsam fest
+  // Raum für das Servogehäuse, rundum 0,2 mm Luft
+  sketch case_plan on xz(-yb(24.875)) { room = polygon([[17.7, knee_z - 6.15], [30.35, knee_z - 6.15], [30.35, knee_z + 16.9], [17.7, knee_z + 16.9]]) }
+  case_room = cut(case_plan, both: true, depth: 4.75)
+  // Öffnung um den Getriebeturm
+  sketch tower_plan on xz(-yb(28)) { tower = slot(from: [24, knee_z], to: [24, knee_z + 6.4], width: 12.6, end_width: 6.6) }
+  tower_hole = cut(tower_plan, both: true, depth: 6)
+  // Löcher für die Laschenschrauben M2 x 10, Zylinderköpfe versenkt. Der untere Sitz liegt dicht am Turm und geht offen in dessen Öffnung über
+  sketch screw_plan on xz(-yb(25)) { holes = repeat(circle(d: 2.3), at: [[24, knee_z - 8.43], [24, knee_z + 19.17]]) }
+  screw_holes = cut(screw_plan, both: true, depth: 12)
+  sketch head_plan on xz(-yb(front_q + 0.7)) {
+    heads = repeat(circle(d: 4.4), at: [[24, knee_z - 8.43], [24, knee_z + 19.17]])
+    way = rect(4.4, 4, center: [24, knee_z - 6.43])
+    sinks = heads + way
+  }
+  head_sinks = cut(head_plan, both: true, depth: 2 * (front_q + 0.7 - head_q))
+  // Kleine Fase am Rand des oberen Schraubensitzes
+  param sink_c: length = 0.5 in 0.2..0.8 "Fase am oberen Schraubensitz"
+  sink_bevel = chamfer(edges(near: [26.2, yb(front_q), knee_z + 19.17]), sink_c)
+  // Zwei kurze Bogenschlitze über der Welle, konzentrisch zur Öffnung
+  param mark_h: length = 0.8 in 0.4..1 "Tiefe der Bogenschlitze"
+  sketch mark_plan on xz(-yb(front_q)) {
+    right = path([26.1376, knee_z + 12.2731], arc([29.5184, knee_z + 9.3342], through: [28.1004, knee_z + 11.1169]), line([28.4589, knee_z + 8.7708]), arc([25.7272, knee_z + 11.1454], through: [27.3131, knee_z + 10.2113]))
+    left = path([21.8624, knee_z + 12.2731], arc([18.4816, knee_z + 9.3342], through: [19.8996, knee_z + 11.1169]), line([19.5411, knee_z + 8.7708]), arc([22.2728, knee_z + 11.1454], through: [20.6869, knee_z + 10.2113]))
+    marks = right + left
+  }
+  marks = cut(mark_plan, both: true, depth: 2 * mark_h)
+  // Die Enden der Bogenschlitze sind fast halbrund, die Schlitze sind 1,2 mm breit
+  param mark_r: length = 0.55 in 0.2..0.55 "Radius an den Enden der Bogenschlitze"
+  let mark_y = yb(front_q - mark_h / 2)
+  mark_ends = fillet(edges(near: [26.1376, mark_y, knee_z + 12.2731]) + edges(near: [29.5184, mark_y, knee_z + 9.3342]) + edges(near: [28.4589, mark_y, knee_z + 8.7708]) + edges(near: [25.7272, mark_y, knee_z + 11.1454]) + edges(near: [21.8624, mark_y, knee_z + 12.2731]) + edges(near: [18.4816, mark_y, knee_z + 9.3342]) + edges(near: [19.5411, mark_y, knee_z + 8.7708]) + edges(near: [22.2728, mark_y, knee_z + 11.1454]), mark_r)
+  // Der Grund der Bogenschlitze geht ringsum weich in die Wände über
+  param mark_floor_r: length = 0.3 in 0.1..0.4 "Radius am Grund der Bogenschlitze"
+  let mark_floor_y = yb(front_q - mark_h)
+  mark_floor_soft = fillet(edges(near: [28.1004, mark_floor_y, knee_z + 11.1169]) + edges(near: [27.3131, mark_floor_y, knee_z + 10.2113]) + edges(near: [19.8996, mark_floor_y, knee_z + 11.1169]) + edges(near: [20.6869, mark_floor_y, knee_z + 10.2113]), mark_floor_r)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame low_screw = place(origin: [24, yb(head_q), knee_z - 8.43], z: [0, -side, 0], x: [1, 0, 0])
+  frame high_screw = place(origin: [24, yb(head_q), knee_z + 19.17], z: [0, -side, 0], x: [1, 0, 0])
+  // Mit der Vorderseite nach unten drucken
+  frame print_bed = place(origin: [24, yb(front_q), knee_z], z: [0, -side, 0])
+}

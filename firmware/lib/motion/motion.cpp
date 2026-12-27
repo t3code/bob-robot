@@ -84,6 +84,8 @@ Pose bodyPose(const BodyPose& body) {
 }
 
 Pose gait(float tS, const GaitParams& params) {
+  // Das Knie sinkt im Verhältnis zum Körper, der Fuß hebt sich um kFootRaiseMm.
+  const float swingLiftDeg = liftForDropDeg(kThighMm * sinDeg(params.heightLiftDeg) - kFootRaiseMm);
   Pose p;
   for (int i = 0; i < kLegCount; ++i) {
     const float amplitudeDeg = clamp(params.forward - kLeft[i] * params.turnLeft, -1, 1) * params.strokeDeg;
@@ -100,7 +102,7 @@ Pose gait(float tS, const GaitParams& params) {
     }
     const float moving = clamp(std::fabs(amplitudeDeg) / 4.0f, 0, 1);  // im Stand nicht trampeln
     p[i] = {kWalkHipCenterDeg + kFront[i] * amplitudeDeg * position,
-            params.heightLiftDeg - (params.heightLiftDeg - kSwingLiftDeg) * up * moving};
+            params.heightLiftDeg - (params.heightLiftDeg - swingLiftDeg) * up * moving};
   }
   return limit(p);
 }

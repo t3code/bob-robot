@@ -1,0 +1,18 @@
+partdown 2
+part "Spannungswandler Mini560" {
+  material "FR4"
+  color "#1f7a5c"
+  mass 4 g
+  bought
+  designation "Mini560, 5 V fest"
+  // rough: Außenmaße 29 x 18 x 5,4 mm laut Händlern, einzelne nennen 30 mm Länge. Lage der Bauteile geschätzt
+  sketch board_plan on xy { board = rect(29, 18) }
+  board = extrude(board_plan, 1.2)
+  sketch coil_plan on xy(1.1) { coil = rect(10, 10, center: [3, 0]) }
+  coil = extrude(coil_plan, 4.3)
+  color coil "#3a3d42"
+  sketch chip_plan on xy(1.1) { chip = rect(4, 4, center: [-6, 0]) }
+  chip = extrude(chip_plan, 1)
+  color chip "#1b1c1f"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

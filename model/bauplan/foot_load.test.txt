@@ -1,0 +1,48 @@
+{
+ "title": "Fuß",
+ "format": "3.147",
+ "target": 3,
+ "body": "foot_fr",
+ "inputs": [
+  "body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams"
+ ],
+ "partMaterial": "PLA",
+ "madeFor": {
+  "loads": "source=df8lps12166136261;axis=z;parts=067zc,8,0 09s7p,4,0 2blx4,1,0 31uq2,3,0 4w1e5,1,0 5spd7,2,0 9ajza,1,0 bpv4o,2,0 cie9w,3,0 daewe,20,0 dx7hp,8,0 dxdgf,4,1 e4c2i,4,0 et57y,4,1 fqvky,4,0 kk0ms,8,0 ksg22,1,0 mzuct,1,0 ny4rz,22,2 orbws,10,0 qnuvs,1,0 ryhdy,1,0 vxbn6,1,0 wvnjw,1,0 yvlsk,4,1 zmblt,1,0;dxdgf:contact=-5,19.5,-0.7,13.6 -8.3,8.3,-8.3,8.3 -14.8,38.7,-14.8,-14.8;et57y:contact=-5,19.5,-5,9.6 -8.3,8.3,-8.3,8.3 -14.8,38.7,-10.1,38.7;ny4rz:contact=-5,19.5,-2.8,9.2,2.8,14.8 -8.3,8.3,-8.3,-8.3,7.7,7.7 -14.8,38.7,-2.8,20.2,2.8,25.8;yvlsk:contact=-5,19.5,-5,19.5 -8.3,8.3,-5.2,5.2 -14.8,38.7,17.4,38.7;ny4rz:material=304 stainless;et57y:material=PLA;yvlsk:material=PLA;body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams=269.6793;#=1iqhza0",
+  "touches": "0=1;0:ny4rz=1;0:et57y=1;1=1;1:ny4rz=1;1:yvlsk=0.31;2=1;2:dxdgf=1",
+  "strength": "formed=",
+  "answer": "source=df8lps12166136261;axis=z;solid=3923640919;strength=2393594213;up=[0,0,1];asked=2231816053;seconds=22"
+ },
+ "partBox": [
+  [-5,-8.3,-14.8],
+  [19.5,8.3,38.67]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "seconds": 3600,
+ "clamps": [
+  {
+   "name": "Schraube unten",
+   "faces": [
+    "near_bores hole [0,1,0] from [-1.4,-8.3,-1.4] to [1.4,-5.3,1.4] 0t7z-m3x4-314-kutn-@pt22",
+    "far_bores hole [0,1,0] from [-1.4,5.3,-1.4] to [1.4,8.3,1.4] 0t7z-m3x4-314-kutn-@fgi7"
+   ]
+  },
+  {
+   "name": "Schraube oben",
+   "faces": [
+    "near_bores hole [0,1,0] from [10.6,-8.3,21.6] to [13.4,-5.3,24.4] 0t7z-10xk-314-j0bz-@bzbq",
+    "far_bores hole [0,1,0] from [10.6,5.3,21.6] to [13.4,8.3,24.4] 0t7z-10xk-314-j0bz-@o5ed"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Bodenkraft",
+   "faces": [
+    "sole_cut flat [0,0,-1] from [-0.65,-8.3,-14.8] to [13.57,8.3,-14.8] 0t7z-lpm3-100-@a69d"
+   ],
+   "newtons": [3.45,3.45,8.05]
+  }
+ ]
+}

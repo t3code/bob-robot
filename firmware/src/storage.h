@@ -19,5 +19,7 @@ struct DisplaySettings {
 };
 DisplaySettings loadDisplaySettings();
 void saveDisplaySettings(const DisplaySettings& settings);
+int loadEyeRaisePx();  // so viele Pixel sitzen die Augen über der Displaymitte
+void saveEyeRaisePx(int px);
 String wifiPassword();  // beim ersten Aufruf erzeugt. WLAN muss laufen, sonst fehlt dem Zufall die Rauschquelle
 }  // namespace storage

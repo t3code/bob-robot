@@ -1,0 +1,1 @@
+{"views": [{"name": "Servos innen", "ghost": true}, {"name": "Schnitt Mitte", "look": "right", "section": {"axis": "x", "at": 0.5}}, {"name": "Auseinander", "explode": 0.6}]}

@@ -1,0 +1,156 @@
+partdown 2
+part "Deckel" {
+  material "PLA"
+  color "#e9eae7"
+  made by print(walls: 2, infill: 10)
+  or made by print(process: "SLS"), material "PA12"
+  // Gezeichnet, wie er im Rumpf sitzt, Oberseite bei z = 33. Er liegt unter dem Displayrahmen und lässt sich abnehmen, ohne ein Bein zu lösen
+  param tray_z: length = 27.4 in 27.2..27.9 "Auflage der Platine"
+  param base_z: length = 25 in 24.9..25.2 "Ebene Unterseite, sie liegt auf dem Druckbett"
+  param screw_d: length = 2.4 in 2.2..2.8 "Bohrung für M2"
+  param usb_h: length = 7 in 6.5..7 "Tiefe des USB-Kanals"
+  param usb_r: length = 1.5 in 1..2 "Radius am Boden der USB-Öffnung"
+  // Ein Radius für alle Außenkanten, bei allen Teilen gleich
+  param edge_r: length = 0.6 in 0.4..1 "Kantenradius"
+  // In der Mitte folgt er der Rundung der Hüften, dort liegt sein Rand unter dem Displayrahmen
+  sketch plan on xy(30.6) { outline = polygon([[30.2, 5.2], [24.3, 11.1], [24.3, 16.8597], [18.8, 24.3833], [18.8, 25], [-18.8, 25], [-18.8, 24.3833], [-24.3, 16.8597], [-24.3, 11.1], [-30.2, 5.2], [-30.2, -5.2], [-24.3, -11.1], [-24.3, -16.8597], [-18.8, -24.3833], [-18.8, -25], [18.8, -25], [18.8, -24.3833], [24.3, -16.8597], [24.3, -11.1], [30.2, -5.2]]) }
+  block = extrude(plan, 2.4)
+  // Vorn und hinten gleich: Streifen mit 45-Grad-Flanken, am Ende als Trapez mit runden Ecken heruntergezogen
+  param hatch_r: length = 4 in 0.6..5 "Radius der unteren Ecken vorn und hinten"
+  sketch strip_view on xz { strip = polygon([[18.72, 33], [16.32, 30.6], [-16.32, 30.6], [-18.72, 33]]) }
+  strip = extrude(strip_view, 62, both: true)
+  // Neben dem Feld läuft der Rand in einem großen Bogen in die Richtung der Außenkante des Rumpfs
+  param seam_r: length = 30 in 10..40 "Radius am Knick der Deckelnaht"
+  sketch seam_front_low on xy(30.6) { edge = polygon([[16.32, -24], [16.32, -31], [20.7987, -52], [-20.7987, -52], [-16.32, -31], [-16.32, -24]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  sketch seam_front_high on xy(33) { edge = polygon([[18.72, -24], [18.72, -31], [23.1987, -52], [-23.1987, -52], [-18.72, -31], [-18.72, -24]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  seam_front = loft([seam_front_low, seam_front_high])
+  sketch seam_rear_low on xy(30.6) { edge = polygon([[16.32, 24], [16.32, 31], [20.7987, 52], [-20.7987, 52], [-16.32, 31], [-16.32, 24]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  sketch seam_rear_high on xy(33) { edge = polygon([[18.72, 24], [18.72, 31], [23.1987, 52], [-23.1987, 52], [-18.72, 31], [-18.72, 24]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  seam_rear = loft([seam_rear_low, seam_rear_high])
+  sketch gate_front_view on xz(45.2) { gate = polygon([[21.7485, 33], [13.7485, 25], [-13.7485, 25], [-21.7485, 33]], corner: [0, hatch_r, hatch_r, 0]) }
+  sketch gate_front_end on xz(52) { gate = polygon([[23.1987, 33], [15.1987, 25], [-15.1987, 25], [-23.1987, 33]], corner: [0, hatch_r, hatch_r, 0]) }
+  gate_front = loft([gate_front_view, gate_front_end])
+  sketch gate_rear_view on xz(-45.2) { gate = polygon([[21.7485, 33], [13.7485, 25], [-13.7485, 25], [-21.7485, 33]], corner: [0, hatch_r, hatch_r, 0]) }
+  sketch gate_rear_end on xz(-52) { gate = polygon([[23.1987, 33], [15.1987, 25], [-15.1987, 25], [-23.1987, 33]], corner: [0, hatch_r, hatch_r, 0]) }
+  gate_rear = loft([gate_rear_view, gate_rear_end])
+  // Die Unterseite ist eine Ebene. Von dort geht es ringsum mit 45 Grad bis unter den Deckelrand, so druckt er mit der Sichtseite nach oben
+  sketch skirt_low on xy(base_z) { base = polygon([[24.7, 2.92], [18.8, 8.82], [18.8, 15.07], [13.3, 22.59], [13.3, 25], [-13.3, 25], [-13.3, 22.59], [-18.8, 15.07], [-18.8, 8.82], [-24.7, 2.92], [-24.7, -2.92], [-18.8, -8.82], [-18.8, -15.07], [-13.3, -22.59], [-13.3, -25], [13.3, -25], [13.3, -22.59], [18.8, -15.07], [18.8, -8.82], [24.7, -2.92]]) }
+  sketch skirt_high on xy(30.6) { base = polygon([[30.2, 5.2], [24.3, 11.1], [24.3, 16.8597], [18.8, 24.3833], [18.8, 25], [-18.8, 25], [-18.8, 24.3833], [-24.3, 16.8597], [-24.3, 11.1], [-30.2, 5.2], [-30.2, -5.2], [-24.3, -11.1], [-24.3, -16.8597], [-18.8, -24.3833], [-18.8, -25], [18.8, -25], [18.8, -24.3833], [24.3, -16.8597], [24.3, -11.1], [30.2, -5.2]]) }
+  skirt = loft([skirt_low, skirt_high])
+  // Unter dem vertieften Feld ist der Deckel massiv
+  sketch pad_plan on xy(base_z) { pad = polygon([[13.3, -23], [-13.3, -23], [-13.3, -25], [-15.6, -27.3], [-15.6, -41.4], [15.6, -41.4], [15.6, -27.3], [13.3, -25]]) + rect(24.8, 5, center: [0, -43.1]) }
+  field_pad = extrude(pad_plan, 5.7)
+  // Unter dem Rand geht die 45-Grad-Flanke der Deckelnaht vorn und hinten bis zur Unterseite durch, so bleibt keine Lücke
+  sketch flank_rear_low on xy(base_z) { flank = polygon([[10.72, 22.5], [10.72, 31], [13.8337, 45.6], [-13.8337, 45.6], [-10.72, 31], [-10.72, 22.5]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  sketch flank_rear_high on xy(30.7) { flank = polygon([[16.42, 22.5], [16.42, 31], [19.5337, 45.6], [-19.5337, 45.6], [-16.42, 31], [-16.42, 22.5]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  flank_rear = loft([flank_rear_low, flank_rear_high])
+  sketch flank_front_low on xy(base_z) { flank = polygon([[10.72, -22.5], [10.72, -31], [13.8337, -45.6], [-13.8337, -45.6], [-10.72, -31], [-10.72, -22.5]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  sketch flank_front_high on xy(30.7) { flank = polygon([[16.42, -22.5], [16.42, -31], [19.5337, -45.6], [-19.5337, -45.6], [-16.42, -31], [-16.42, -22.5]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  flank_front = loft([flank_front_low, flank_front_high])
+  // Auflage der Platine unter ihren vier Abstandshaltern
+  sketch tray_plan on xy(base_z) { tray = polygon([[15.1, 20.1], [12.85, 23.2], [-12.85, 23.2], [-15.1, 20.1], [-15.1, -20.1], [-12.85, -23.2], [12.85, -23.2], [15.1, -20.1]]) }
+  tray = extrude(tray_plan, 6)
+  sketch board_plan on xy(34) { opening = rect(29.3, 44.2, corner: 2.6) }
+  board_opening = cut(board_plan, depth: 34 - tray_z)
+  // So breit wie der Ausschnitt der Platine, hier gehen die Kabel aus der Taille zum Controller hoch
+  sketch cable_plan on xy(20) { opening = rect(29.3, 32.8, corner: 1.5) }
+  cable_opening = cut(cable_plan)
+  // Platz über den Hüftservos
+  sketch servo_room_plan on xy(28.6) { room = rect(13.2, 24, center: [29.936, 25.992], turn: -12 deg) + rect(13.2, 24, center: [29.936, -25.992], turn: 12 deg) + rect(13.2, 24, center: [-29.936, 25.992], turn: 12 deg) + rect(13.2, 24, center: [-29.936, -25.992], turn: -12 deg) }
+  servo_room = cut(servo_room_plan, depth: 5)
+  // Vier Schrauben M2 von unten in die Platine
+  sketch m2_plan on xy(24) { screws = repeat(circle(d: screw_d), at: mirrored([[11, 19.25]], across: both)) }
+  board_screws = cut(m2_plan)
+  // Vier Löcher für die Schrauben des Displayrahmens, die Köpfe sitzen unter dem Deckel
+  sketch pin_plan on xy(29.5) { screws = repeat(circle(d: 2.4), at: mirrored([[17.1, 19.8]], across: both)) }
+  pin_holes = cut(pin_plan)
+  sketch pin_head_plan on xy(30.6) { heads = repeat(circle(d: 4.4), at: mirrored([[17.1, 19.8]], across: both)) }
+  pin_heads = cut(pin_head_plan, depth: 8)
+  // Platz für die Oberkante des OLED-Moduls in der Front
+  sketch eye_plan on xy(30.2) {
+    room = rect(28.6, 2.2, center: [0, -43.85])
+  }
+  eye_room = cut(eye_plan, depth: 7.7)
+  // Das Glas des OLED-Moduls steht weiter vor, darum ist die Zunge unten dünner
+  sketch glass_plan on xy(26.5) { room = rect(28.6, 4, center: [0, -44.35]) }
+  glass_room = cut(glass_plan, depth: 4)
+  // Block für die USB-Öffnung, aus einem Stück mit dem Deckel, nur hinten
+  sketch usb_plan on xy(base_z) { outline = rect(15.9, 12, center: [0, 28.1]) }
+  usb_block = extrude(usb_plan, 8)
+  // Vorn und hinten folgt er der Schräge des Rumpfs
+  sketch side_view on yz { outline = polygon([[-44.46, -1.8], [44.46, -1.8], [50.4, 4.8], [50.4, 24.4], [43.195, 37.5], [-43.195, 37.5], [-50.4, 24.4], [-50.4, 4.8]]) }
+  nose_and_tail = cut(side_view, outside: true)
+  // Unter der Öffnung greift eine Zunge in die Rückwand, so bleibt der Boden ohne Fuge
+  sketch wall_plan on xz(-45.65) {
+    below = rect(70, 7.6, center: [0, 26.8])
+    tongue = polygon([[20.92, 30.6], [15.32, 25], [-15.32, 25], [-20.92, 30.6]], corner: [0, hatch_r, hatch_r, 0])
+    room = below - tongue
+  }
+  usb_wall_gap = cut(wall_plan, depth: 8)
+  // Ein gerader Kanal führt bis hinten zur Buchse, 13,5 mm breit
+  sketch channel_plan on xz(-22) { way = polygon([[-6.75, 33 - usb_h], [6.75, 33 - usb_h], [6.75, 38], [-6.75, 38]], corner: [usb_r, usb_r, 0, 0]) }
+  usb_channel = cut(channel_plan, depth: 40)
+  // Vertieftes Feld vorn, es folgt der Naht des Deckels mit gut 2 mm Rand und zieht sich über die Kante auf die Nase. Ringsum schräge Flanken
+  sketch field_top on xy(33) { field = polygon([[22.3209, -60], [16.2, -31.3], [-16.2, -31.3], [-22.3209, -60]], corner: [0, 2.6, 2.6, 0]) }
+  sketch field_floor on xy(30) { field = polygon([[19.3209, -60], [13.8398, -34.3], [-13.8398, -34.3], [-19.3209, -60]], corner: [0, 0.6, 0.6, 0]) }
+  field = cut(loft: [field_top, field_floor])
+  frame nose_plane = place(origin: [0, -45.67, 33], z: [0, -0.876225, 0.481910], x: [1, 0, 0])
+  sketch nose_top on nose_plane { field = polygon([[25.4523, 8], [13.928, -6.9], [-13.928, -6.9], [-25.4523, 8]], corner: [0, 3.4, 3.4, 0]) }
+  frame nose_low_plane = place(origin: [0, -44.70615, 32.46990], z: [0, -0.876225, 0.481910], x: [1, 0, 0])
+  sketch nose_floor on nose_low_plane { field = polygon([[25.1846, 8.605], [13.6602, -6.295], [-13.6602, -6.295], [-25.1846, 8.605]], corner: [0, 3.4, 3.4, 0]) }
+  nose_field = cut(loft: [nose_top, nose_floor])
+  // Rand und Kante des Felds weich
+  field_soft = fillet(edges(field, block.top) + edges(nose_field, nose_and_tail) + edges(near: [20.5, -45.67, 33]) + edges(near: [-20.5, -45.67, 33]), 0.5)
+  // Der Boden steigt von der Vorderkante schräg an und läuft hinten auf Höhe der Oberseite aus. Darunter bleibt Platz für das OLED-Modul
+  param ramp_r: length = 6 in 2..8 "Radius am Auslauf des Felds"
+  sketch ramp_view on yz { ramp = polygon([[-29.5, 33], [-29.5, 31.2], [-41.2, 31.2], [-41.2, 29.8], [-46.1746, 29.8], [-45.7896, 30.5], [-31.6254, 33]], corner: [0, 0, 0, 0, 0, 0, ramp_r]) }
+  field_ramp = extrude(ramp_view, 33.6, both: true)
+  // Darunter ist der Boden massiv
+  sketch ramp_base_view on yz { base = polygon([[-29.5, 31.25], [-29.5, 29.8], [-41.3, 29.8], [-41.3, 31.25]]) }
+  field_base = extrude(ramp_base_view, 30, both: true)
+  sketch base_a on xz(31) { base = polygon([[16.9200, 31.25], [15.4700, 29.8], [-15.4700, 29.8], [-16.9200, 31.25]]) }
+  sketch base_b on xz(41.3) { base = polygon([[19.1167, 31.25], [17.6667, 29.8], [-17.6667, 29.8], [-19.1167, 31.25]]) }
+  field_base_wide = loft([base_a, base_b])
+  sketch base_c on xz(41) { base = polygon([[18.4027, 30.6], [17.6027, 29.8], [-17.6027, 29.8], [-18.4027, 30.6]]) }
+  sketch base_d on xz(45.2) { base = polygon([[19.2985, 30.6], [18.4985, 29.8], [-18.4985, 29.8], [-19.2985, 30.6]]) }
+  field_base_front = loft([base_c, base_d])
+  field_crest = fillet(edges(near: [0, -45.790, 30.5]), 1.5)
+  // Hinten eine Mulde mit demselben Umriss wie das Feld vorn, nur tiefer. Der USB-Stecker liegt im Kanal in der Mitte, daneben ist der Boden dick genug für versenkte Schrauben. Ringsum 45-Grad-Flanken
+  sketch dip_top on xy(33) { dip = polygon([[22.3209, 60], [16.2, 31.3], [-16.2, 31.3], [-22.3209, 60]], corner: [0, 2.6, 2.6, 0]) }
+  sketch dip_floor on xy(28.6) { dip = polygon([[17.9209, 60], [12.7385, 35.7], [-12.7385, 35.7], [-17.9209, 60]], corner: [0, 3, 3, 0]) }
+  usb_dip = cut(loft: [dip_top, dip_floor])
+  // Alle Kanten hinten weich, wie vorn
+  dip_corner = fillet(edges(usb_dip.walls, usb_dip.end), 2)
+  rear_soft = fillet(edges(usb_dip, block.top) + edges(usb_dip, nose_and_tail) + edges(usb_channel, nose_and_tail) + edges(near: [20.5, 45.67, 33]) + edges(near: [-20.5, 45.67, 33]), 0.5)
+  slot_soft = fillet(edges(usb_channel, usb_dip) + edges(usb_channel, dip_corner), 0.8)
+  // Unter dem Displayrahmen bleibt die Kanalkante scharf, damit der Rahmen satt aufliegt
+  sketch seat_plan on xy(32) { bars = repeat(rect(1.25, 7), at: [[7.375, 26], [-7.375, 26]]) }
+  bezel_seat = extrude(seat_plan, 1)
+
+
+  // Vier Schrauben M2 mit Zylinderkopf halten den Deckel von oben, die Köpfe liegen versenkt
+  sketch lid_bore_plan on xy(36) { bores = repeat(circle(d: 2.4), at: [[13.7, -39], [-13.7, -39], [10.2, 44], [-10.2, 44]]) }
+  lid_bores = cut(lid_bore_plan, depth: 14)
+  sketch head_front_plan on xy(36) { heads = repeat(circle(d: 4.3), at: [[13.7, -39], [-13.7, -39]]) }
+  head_front = cut(head_front_plan, depth: 7)
+  sketch head_rear_plan on xy(34) { heads = repeat(circle(d: 4.3), at: [[10.2, 44], [-10.2, 44]]) }
+  head_rear = cut(head_rear_plan, depth: 7.6)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame top_seat = place(origin: [0, 0, 33], z: [0, 0, 1], x: [1, 0, 0])
+  frame display_seat = place(origin: [0, 0, tray_z], z: [0, 0, 1], x: [1, 0, 0])
+  // Mit der Sichtseite nach oben drucken
+  frame print_bed = place(origin: [0, 0, base_z], z: [0, 0, -1])
+  frame rim_0 = place(origin: [17.1, 19.8, 30.6], z: [0, 0, -1], x: [1, 0, 0])
+  frame rim_1 = place(origin: [-17.1, 19.8, 30.6], z: [0, 0, -1], x: [1, 0, 0])
+  frame rim_2 = place(origin: [17.1, -19.8, 30.6], z: [0, 0, -1], x: [1, 0, 0])
+  frame rim_3 = place(origin: [-17.1, -19.8, 30.6], z: [0, 0, -1], x: [1, 0, 0])
+  frame m2_0 = place(origin: [11, 19.25, base_z], z: [0, 0, -1], x: [1, 0, 0])
+  frame m2_1 = place(origin: [-11, 19.25, base_z], z: [0, 0, -1], x: [1, 0, 0])
+  frame m2_2 = place(origin: [11, -19.25, base_z], z: [0, 0, -1], x: [1, 0, 0])
+  frame m2_3 = place(origin: [-11, -19.25, base_z], z: [0, 0, -1], x: [1, 0, 0])
+  frame lid_screw_fr = place(origin: [13.7, -39, 29], z: [0, 0, 1], x: [1, 0, 0])
+  frame lid_screw_fl = place(origin: [-13.7, -39, 29], z: [0, 0, 1], x: [1, 0, 0])
+  frame lid_screw_rr = place(origin: [10.2, 44, 26.4], z: [0, 0, 1], x: [1, 0, 0])
+  frame lid_screw_rl = place(origin: [-10.2, 44, 26.4], z: [0, 0, 1], x: [1, 0, 0])
+}

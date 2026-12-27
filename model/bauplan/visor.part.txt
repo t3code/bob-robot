@@ -1,0 +1,29 @@
+partdown 2
+part "Blende" {
+  material "PLA"
+  color "#1b1c1f"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  param gap: length = 0.15 in 0.1..0.3 "Luft ringsum"
+  param collar: count = 1 in 0..1 "1 mit Kragen für vorn, 0 ohne für hinten"
+  param collar_h: length = 0.9 in 0.5..0.9 "Länge des Kragens"
+
+  // Füllt die Vertiefung im Gehäuse
+  sketch plan on xy {
+    field = polygon([[-20, -8.3], [20, -8.3], [23.6, -1.2], [20.4, 8.3], [-20.4, 8.3], [-23.6, -1.2]], corner: 3)
+    inner = offset(field, -gap)
+  }
+  block = extrude(plan, 3.2)
+  // Der Kragen verkleidet vorn die Kante des Fensters im Rumpf und endet knapp vor dem Glas. Ohne Kragen bleibt er ganz in der Blende
+  sketch collar_plan on xy(0.5) { outline = rect(25.2 - 2 * gap, 14.2 - 2 * gap, center: [0, 1], corner: 3 - gap) }
+  collar_ring = extrude(collar_plan, [0.3, 0.5 + collar_h][collar], down: true)
+  // Schräge Flanken laufen auf das nach oben versetzte Fenster zu
+  sketch slot_plan on xy(0.8) { outline = rect(23.2, 12.2, center: [0, 1], corner: 2) }
+  sketch rim_plan on xy(3.3) { outline = polygon([[-19.3, -7.5], [19.3, -7.5], [22.8, -1.2], [19.7, 7.6], [-19.7, 7.6], [-22.8, -1.2]], corner: 2.6) }
+  flanks = cut(loft: [slot_plan, rim_plan])
+  sketch port_plan on xy(0.9) { outline = rect(23.2, 12.2, center: [0, 1], corner: 2) }
+  port = cut(port_plan, depth: 2)
+
+  frame print_bed = place(origin: [0, 0, [0, -collar_h][collar]], z: [0, 0, -1])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

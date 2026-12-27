@@ -1,0 +1,21 @@
+partdown 2
+part "Akkuzelle 18650" {
+  material "304 stainless"
+  color "#2f9e57"
+  mass 46 g
+  bought
+  designation "18650, 3,7 V, 2000 mAh, flacher Pluspol"
+  // rough: übliche Maße einer nackten Zelle, noch nicht nachgemessen. Plus zeigt nach +z
+  param long: length = 65.2 in 64.5..66 "Länge"
+  param round_d: length = 18.4 in 18..18.8 "Durchmesser"
+  sketch plan on xy(-long / 2) { outline = circle(d: round_d) }
+  can = extrude(plan, long)
+  can_soft = fillet(edges(can.top + can.bottom), 0.6)
+  sketch ring_plan on xy(long / 2) {
+    outer = circle(d: 12)
+    inner = circle(d: 9)
+    ring = outer - inner
+  }
+  plus_ring = cut(ring_plan, depth: 0.4)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

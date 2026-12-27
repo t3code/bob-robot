@@ -1,0 +1,88 @@
+partdown 2
+part "Displayrahmen" {
+  material "PLA"
+  color "#33383d"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  param rise: length = 3.7 in 3..4.5 "Höhe über dem Deckel"
+  param gap: length = 0.1 in 0.05..0.8 "Luft um das Display"
+  param arch: length = 1.4 in 1.2..1.8 "Freiraum über dem Stecker"
+
+  param edge_r: length = 0.6 in 0.4..1 "Kantenradius"
+  param corner_r: length = 6 in 1..7 "Radius der Ecken in der Taille, wie am Rumpf"
+  // Die Ecken sind eine nach außen gezogene Kopie der Displayecken: gleicher Mittelpunkt, Radius 3,7 mm plus Abstand. Daran setzt die gerade Schräge zur Taille an, mit gut 3 mm Luft zum Hüftarm. In der Taille liegt der Rahmen in einer Ebene mit der Schulter des Rumpfs
+  sketch mound_low on xy(0) { outline = path([32, -8.36], line([32, 8.36]), line([19.9017, 24.9097]), arc([10.86, 29.5], through: [15.9301, 28.2867]), line([-10.86, 29.5]), arc([-19.9017, 24.9097], through: [-15.9301, 28.2867]), line([-32, 8.36]), line([-32, -8.36]), line([-19.9017, -24.9097]), arc([-10.86, -29.5], through: [-15.9301, -28.2867]), line([10.86, -29.5]), arc([19.9017, -24.9097], through: [15.9301, -28.2867]), line([32, -8.36])) }
+  sketch mound_high on xy(rise) { outline = path([28.3, -5.6268], line([28.3, 5.6268]), line([16.1881, 22.195]), arc([10.86, 24.9], through: [13.8477, 24.185]), line([-10.86, 24.9]), arc([-16.1881, 22.195], through: [-13.8477, 24.185]), line([-28.3, 5.6268]), line([-28.3, -5.6268]), line([-16.1881, -22.195]), arc([-10.86, -24.9], through: [-13.8477, -24.185]), line([10.86, -24.9]), arc([16.1881, -22.195], through: [13.8477, -24.185]), line([28.3, -5.6268])) }
+  mound = loft([mound_low, mound_high])
+  soft_waist = fillet(edges(near: [30.15, 6.9934, rise / 2]) + edges(near: [30.15, -6.9934, rise / 2]) + edges(near: [-30.15, 6.9934, rise / 2]) + edges(near: [-30.15, -6.9934, rise / 2]), corner_r)
+  // Links und rechts fällt die Oberseite vom Display flach nach außen ab. Am Display bleibt ein ebener Rand, außen 1 mm Höhe
+  param deck_x: length = 17.46 in 16..20 "Hier beginnt die Schräge, ab der Mitte"
+  param deck_low: length = 1 in 0.5..2 "Höhe der Schräge außen"
+  sketch slope_view on xz { keep = polygon([[-32 + deck_low, -9], [32 - deck_low, -9], [32 - deck_low, deck_low], [deck_x, rise], [deck_x, 9], [-deck_x, 9], [-deck_x, rise], [-32 + deck_low, deck_low]]) + rect(80, deck_low + 9, center: [0, (deck_low - 9) / 2]) }
+  deck = cut(slope_view, outside: true)
+  // Der ebene Rand am Display geht weich in die Schrägen über
+  param fold_r: length = 10 in 2..20 "Radius am Übergang in die Schräge"
+  soft_fold = fillet(edges(mound.end, deck), fold_r)
+  // Oberkante weich
+  soft_rim = fillet(edges(mound.end, mound.sides) + edges(deck, mound.sides) + edges(deck, soft_waist) + edges(soft_fold, mound.sides), edge_r)
+  // Flache Mulde vorn in der Schräge, nach unten offen, als Gegenstück zum USB-Bogen hinten
+  frame dent_plane = place(origin: [0, -29.5, 0], z: [0, -0.62676, 0.7792], x: [1, 0, 0])
+  sketch dent_rim on dent_plane { dent = polygon([[-9.6, -3], [9.6, -3], [7.7, 3.7], [-7.7, 3.7]], corner: [0, 0, 1.4, 1.4]) }
+  frame dent_low_plane = place(origin: [0, -28.93592, -0.70128], z: [0, -0.62676, 0.7792], x: [1, 0, 0])
+  sketch dent_floor on dent_low_plane { dent = polygon([[-9.0, -3], [9.0, -3], [7.1, 3.3], [-7.1, 3.3]], corner: [0, 0, 1, 1]) }
+  dent = cut(loft: [dent_rim, dent_floor])
+  dent_soft = fillet(edges(near: [0, -26.616, 2.319]), 0.3)
+  // Links und rechts je ein vertieftes, geschlossenes Feld mit flach geneigtem Boden
+  param grille_z: length = 1.2 in 1..1.4 "Höhe des Feldbodens außen"
+  sketch vent_right_low on xy(grille_z) { vent = polygon([[18.44, -15.4831], [28.5, -6.4783], [28.5, 6.4783], [18.44, 15.4831]], corner: [1.6, 1.2, 1.2, 1.6]) }
+  sketch vent_right_high on xy(4.2) { vent = polygon([[17.24, -17.3625], [29.1, -6.7464], [29.1, 6.7464], [17.24, 17.3625]], corner: [2.4, 1.2, 1.2, 2.4]) }
+  vent_right = cut(loft: [vent_right_low, vent_right_high])
+  sketch vent_left_low on xy(grille_z) { vent = polygon([[-18.44, -15.4831], [-28.5, -6.4783], [-28.5, 6.4783], [-18.44, 15.4831]], corner: [1.6, 1.2, 1.2, 1.6]) }
+  sketch vent_left_high on xy(4.2) { vent = polygon([[-17.24, -17.3625], [-29.1, -6.7464], [-29.1, 6.7464], [-17.24, 17.3625]], corner: [2.4, 1.2, 1.2, 2.4]) }
+  vent_left = cut(loft: [vent_left_low, vent_left_high])
+  vent_soft = fillet(edges(vent_right, deck) + edges(vent_left, deck) + edges(vent_right, soft_fold) + edges(vent_left, soft_fold), 0.3)
+  sketch grille_plan on xy(grille_z) {
+    zone_r = offset(polygon([[18.44, -15.4831], [28.5, -6.4783], [28.5, 6.4783], [18.44, 15.4831]], corner: [1.6, 1.2, 1.2, 1.6]), -0.35)
+    zone_l = offset(polygon([[-18.44, -15.4831], [-28.5, -6.4783], [-28.5, 6.4783], [-18.44, 15.4831]], corner: [1.6, 1.2, 1.2, 1.6]), -0.35)
+    holes_r = repeat(polygon([[0.6219, 0], [0, 0.8471], [-0.6219, 0], [0, -0.8471]]), at: [[20.03, -13.035], [19.16, -11.85], [20.03, -10.665], [19.16, -9.48], [20.03, -8.295], [19.16, -7.11], [20.03, -5.925], [19.16, -4.74], [20.03, -3.555], [20.03, -1.185], [19.16, 0], [20.03, 1.185], [20.03, 3.555], [19.16, 4.74], [20.03, 5.925], [19.16, 7.11], [20.03, 8.295], [19.16, 9.48], [20.03, 10.665], [19.16, 11.85], [20.03, 13.035], [20.9, -11.85], [21.77, -10.665], [20.9, -9.48], [21.77, -8.295], [20.9, -7.11], [21.77, -5.925], [20.9, -4.74], [21.77, -3.555], [21.77, -1.185], [20.9, 0], [21.77, 1.185], [21.77, 3.555], [20.9, 4.74], [21.77, 5.925], [20.9, 7.11], [21.77, 8.295], [20.9, 9.48], [21.77, 10.665], [20.9, 11.85], [22.64, -9.48], [23.51, -8.295], [22.64, -7.11], [23.51, -5.925], [22.64, -4.74], [23.51, -3.555], [23.51, -1.185], [22.64, 0], [23.51, 1.185], [23.51, 3.555], [22.64, 4.74], [23.51, 5.925], [22.64, 7.11], [23.51, 8.295], [22.64, 9.48], [24.38, -9.48], [25.25, -8.295], [24.38, -7.11], [25.25, -5.925], [24.38, -4.74], [25.25, -3.555], [25.25, -1.185], [24.38, 0], [25.25, 1.185], [25.25, 3.555], [24.38, 4.74], [25.25, 5.925], [24.38, 7.11], [25.25, 8.295], [24.38, 9.48], [26.12, -7.11], [26.99, -5.925], [26.12, -4.74], [26.99, -3.555], [26.99, -1.185], [26.12, 0], [26.99, 1.185], [26.99, 3.555], [26.12, 4.74], [26.99, 5.925], [26.12, 7.11], [27.86, -4.74], [27.86, 0], [27.86, 4.74], [19.16, -2.37], [19.16, 2.37], [20.9, -2.37], [20.9, 2.37], [22.64, -2.37], [22.64, 2.37], [24.38, -2.37], [24.38, 2.37], [26.12, -2.37], [26.12, 2.37], [27.86, -2.37], [27.86, 2.37]]) & zone_r
+    holes_l = repeat(polygon([[0.6219, 0], [0, 0.8471], [-0.6219, 0], [0, -0.8471]]), at: [[-20.03, -13.035], [-19.16, -11.85], [-20.03, -10.665], [-19.16, -9.48], [-20.03, -8.295], [-19.16, -7.11], [-20.03, -5.925], [-19.16, -4.74], [-20.03, -3.555], [-20.03, -1.185], [-19.16, 0], [-20.03, 1.185], [-20.03, 3.555], [-19.16, 4.74], [-20.03, 5.925], [-19.16, 7.11], [-20.03, 8.295], [-19.16, 9.48], [-20.03, 10.665], [-19.16, 11.85], [-20.03, 13.035], [-20.9, -11.85], [-21.77, -10.665], [-20.9, -9.48], [-21.77, -8.295], [-20.9, -7.11], [-21.77, -5.925], [-20.9, -4.74], [-21.77, -3.555], [-21.77, -1.185], [-20.9, 0], [-21.77, 1.185], [-21.77, 3.555], [-20.9, 4.74], [-21.77, 5.925], [-20.9, 7.11], [-21.77, 8.295], [-20.9, 9.48], [-21.77, 10.665], [-20.9, 11.85], [-22.64, -9.48], [-23.51, -8.295], [-22.64, -7.11], [-23.51, -5.925], [-22.64, -4.74], [-23.51, -3.555], [-23.51, -1.185], [-22.64, 0], [-23.51, 1.185], [-23.51, 3.555], [-22.64, 4.74], [-23.51, 5.925], [-22.64, 7.11], [-23.51, 8.295], [-22.64, 9.48], [-24.38, -9.48], [-25.25, -8.295], [-24.38, -7.11], [-25.25, -5.925], [-24.38, -4.74], [-25.25, -3.555], [-25.25, -1.185], [-24.38, 0], [-25.25, 1.185], [-25.25, 3.555], [-24.38, 4.74], [-25.25, 5.925], [-24.38, 7.11], [-25.25, 8.295], [-24.38, 9.48], [-26.12, -7.11], [-26.99, -5.925], [-26.12, -4.74], [-26.99, -3.555], [-26.99, -1.185], [-26.12, 0], [-26.99, 1.185], [-26.99, 3.555], [-26.12, 4.74], [-26.99, 5.925], [-26.12, 7.11], [-27.86, -4.74], [-27.86, 0], [-27.86, 4.74], [-19.16, -2.37], [-19.16, 2.37], [-20.9, -2.37], [-20.9, 2.37], [-22.64, -2.37], [-22.64, 2.37], [-24.38, -2.37], [-24.38, 2.37], [-26.12, -2.37], [-26.12, 2.37], [-27.86, -2.37], [-27.86, 2.37]]) & zone_l
+    holes = holes_r + holes_l
+  }
+  // Das Gitter ist abgeschaltet, der Feldboden ist glatt
+  //off grille = cut(grille_plan, depth: 0.6)
+  // Der Feldboden fällt nach außen ab, halb so steil wie die Schräge des Rahmens
+  let floor_slope = (rise - deck_low) / (32 - deck_low - deck_x) / 2
+  let floor_out = grille_z + 0.05 - 0.7 * floor_slope
+  let floor_in = grille_z + 0.05 + 10.9 * floor_slope
+  sketch floor_right_in on yz(17.6) { ramp = polygon([[-19, 0.6], [19, 0.6], [19, floor_in], [-19, floor_in]]) }
+  sketch floor_right_out on yz(29.2) { ramp = polygon([[-8, 0.6], [8, 0.6], [8, floor_out], [-8, floor_out]]) }
+  floor_right = loft([floor_right_in, floor_right_out])
+  sketch floor_left_in on yz(-17.6) { ramp = polygon([[-19, 0.6], [19, 0.6], [19, floor_in], [-19, floor_in]]) }
+  sketch floor_left_out on yz(-29.2) { ramp = polygon([[-8, 0.6], [8, 0.6], [8, floor_out], [-8, floor_out]]) }
+  floor_left = loft([floor_left_in, floor_left_out])
+  // Kehle rund um den Feldboden
+  param floor_r: length = 0.2 in 0.1..0.3 "Radius rund um den Feldboden"
+  floor_soft = fillet(edges(floor_right, vent_right) + edges(floor_left, vent_left) + edges(floor_right, vent_soft) + edges(floor_left, vent_soft), floor_r)
+  // Vier Schrauben M2 x 5 von unten durch den Deckel, sie schneiden ihr Gewinde selbst
+  param tap_d: length = 1.7 in 1.5..2 "Loch für die M2-Schrauben"
+  param tap_h: length = 2.8 in 2.4..2.9 "Tiefe der Löcher"
+  sketch tap_plan on xy(tap_h) { taps = repeat(circle(d: tap_d), at: grid(center: [0, 0], count: [2, 2], step: [34.2, 39.6])) }
+  taps = cut(tap_plan, depth: tap_h + 1)
+  // Ausschnitt für das Display
+  // Die Ecken haben denselben Mittelpunkt wie die des Displays (Radius 3,7), so ist der Spalt rundherum gleich
+  sketch window_plan on xy(-1) { window = rect(29.12 + 2 * gap, 44 + 2 * gap, corner: 3.7 + gap) }
+  window = cut(window_plan)
+  // Oberkante am Display weich
+  param window_r: length = 0.4 in 0.1..0.6 "Radius der Kante am Display"
+  soft_window = fillet(edges(window, mound.end), window_r)
+  // Bogen über dem USB-Stecker, nur hinten, vorn ist der Rahmen geschlossen
+  sketch usb_plan on xy(arch) { way = rect(13.5, 20, center: [0, 31]) }
+  usb_way = cut(usb_plan, depth: arch + 0.5)
+  // Obere Innenecken des Bogens weich, passend zu den runden Ecken der USB-Öffnung
+  param usb_r: length = 1 in 0.4..1.2 "Radius der Ecken über dem USB-Stecker"
+  usb_soft = fillet(edges(near: [6.75, 25.22, arch]) + edges(near: [-6.75, 25.22, arch]), usb_r)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Mit der Unterseite auf dem Druckbett, so werden die flachen Schrägen sauber
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, -1])
+}

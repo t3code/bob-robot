@@ -1,0 +1,31 @@
+partdown 2
+part "OLED-Modul 0,96 Zoll" {
+  material "FR4" (density: 0.0019 g/mm3)
+  color "#101418"
+  mass 4 g
+  bought
+  designation "OLED 0,96 Zoll, 128 x 64, I2C, 4 Pins (SSD1306)"
+  // Nullpunkt: Unterkante Mitte, Vorderseite des Glases. Die Pins sitzen oben
+  // rough: Lage des Glases auf der Platine ist vom Foto abgeschätzt, Platinen gibt es mit 27,3 bis 27,8 mm Höhe
+  param board_h: length = 27.8 in 27..28 "Höhe der Platine"
+  param glass_top: length = 4 in 3..5 "Glas unter der Oberkante"
+  sketch board_plan on xy(-2.65) {
+    board = rect(27.3, board_h, center: [0, board_h / 2], corner: 0.5)
+    holes = repeat(circle(d: 2.4), at: [[11.7, 1.9], [-11.7, 1.9], [11.7, board_h - 1.9], [-11.7, board_h - 1.9]])
+    outline = board - holes
+  }
+  board = extrude(board_plan, 1.2)
+  color board.top "#1f5f9e"
+  color board.bottom "#1f5f9e"
+  sketch glass_plan on xy(-1.45) { glass = rect(26.7, 19.26, center: [0, board_h - glass_top - 9.63], corner: 0.3) }
+  glass = extrude(glass_plan, 1.45)
+  // Vier Pins, hier als Lötstellen und kurzer Kunststoffsockel nach innen
+  sketch header_plan on xy(-5.2) { header = rect(10.2, 2.5, center: [0, board_h - 1.6]) }
+  header = extrude(header_plan, 2.6)
+  color header.sides "#22262a"
+  // Beispiel für die Anzeige: zwei Augen
+  sketch eye_plan on xy(0) { eyes = repeat(rect(5.6, 7.6, corner: 2.4), at: [[-5.4, board_h - 13.4], [5.4, board_h - 13.4]]) }
+  eye_mark = extrude(eye_plan, 0.05)
+  color eye_mark.top "#5fe0ff"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

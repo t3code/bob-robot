@@ -34,7 +34,7 @@ Quelle: `docs/wiring.md` im S.E.B.-Projekt (gleiches Board, Rev1.1), am BOB-Boar
 - IO47/IO48 stehen dort nur als **SDA/SCL**, nicht als Zahl. 4,7-kΩ-Pull-ups sind auf dem Board.
 - **IO42 ist nicht herausgeführt.** Die in CLAUDE.md genannte Reserve (Servo auf IO42) ginge nur mit Löten am Board.
 - Fehlersuche: Konsolenbefehl `scan` (nur in RUHE) sucht den Bus ab, auch mit vertauschten Leitungen. OLED wird unter 0x3C und 0x3D gefunden.
-- **Augen-OLED am BOB-Board bestätigt** (26.12.2026): Adresse 0x3C, angeschlossen an SDA/SCL, keine Busfehler. Das Testmodul war zweifarbig (gelb und blau). Der Nutzer hat ein Display ohne Gelb, die Augen nutzen deshalb die volle Höhe von 64 Zeilen.
+- **Augen-OLED am BOB-Board bestätigt** (26.12.2026): Adresse 0x3C, angeschlossen an SDA/SCL, keine Busfehler. Das Testmodul war zweifarbig (gelb und blau). Der Nutzer hat ein Display ohne Gelb, die Augen sind deshalb nicht auf einen Farbstreifen beschränkt. Seit dem 27.12.2026 sitzen sie 5 Pixel höher (Fenster im Gehäuse).
 
 ## Anzeige-Wünsche des Nutzers (26.12.2026)
 

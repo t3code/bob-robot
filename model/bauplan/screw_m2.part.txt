@@ -1,0 +1,17 @@
+partdown 2
+part "Schraube M2" {
+  material "304 stainless"
+  color "#b9bec4"
+  bought
+  designation "ISO 4762 M2 x {length}"
+  param length: length = 5 in 4..12 "Länge"
+  sketch shank_plan on xy { rod = circle(d: 2) }
+  shank = extrude(shank_plan, length, down: true)
+  // Zylinderkopf mit Innensechskant SW 1,5
+  sketch head_plan on xy { disc = circle(d: 3.8) }
+  head = extrude(head_plan, 2)
+  soft_head = chamfer(edges(head.top), 0.2)
+  sketch drive_plan on head.top { hex = ngon(6, across: 1.5) }
+  drive = cut(drive_plan, depth: 1)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

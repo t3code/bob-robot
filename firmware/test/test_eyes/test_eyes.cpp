@@ -53,6 +53,29 @@ void test_stays_inside_and_blinks() {
   TEST_ASSERT_TRUE(blinks >= 9 && blinks <= 30);  // 60 s, alle 2 bis 6 s
 }
 
+// Das Fenster im Gehäuse sitzt höher als die Mitte des OLED, die untersten zwei Zeilen sind verdeckt.
+void test_raised_and_bottom_rows_free() {
+  static Frame f;
+  for (int raise : {0, kDefaultRaisePx, 99}) {
+    for (int e = 0; e < kExpressionCount; ++e) {
+      Animator a(7);
+      a.setRaise(raise);
+      for (uint32_t t = 0; t < 50000; t += 40) {
+        const Picture p = a.update(t, {static_cast<Expression>(e), (t / 900) % 3 - 1.0f, (t / 2700) % 3 - 1.0f});
+        f.draw(p);
+        TEST_ASSERT_TRUE(p.left.centerYPx - p.left.heightPx / 2 >= 1.9f);
+        for (int x = 0; x < kWidthPx; ++x) {
+          TEST_ASSERT_FALSE_MESSAGE(f.pixel(x, 62) || f.pixel(x, 63), kExpressionNames[e]);
+          if (raise == kDefaultRaisePx) TEST_ASSERT_FALSE_MESSAGE(f.pixel(x, 0), kExpressionNames[e]);
+        }
+      }
+    }
+  }
+  Animator a;
+  a.setRaise(5);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 27, a.update(0, {}).left.centerYPx);
+}
+
 // Jeder Ausdruck ist sichtbar und unterscheidet sich von allen anderen. Schreibt ein Übersichtsbild zum Ansehen.
 void test_expressions_visible_and_distinct() {
   static Frame frames[kExpressionCount];
@@ -125,6 +148,7 @@ int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_neutral_eyes_symmetric);
   RUN_TEST(test_stays_inside_and_blinks);
+  RUN_TEST(test_raised_and_bottom_rows_free);
   RUN_TEST(test_expressions_visible_and_distinct);
   RUN_TEST(test_expression_changes_smoothly);
   RUN_TEST(test_names);

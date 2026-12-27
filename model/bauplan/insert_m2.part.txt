@@ -1,0 +1,11 @@
+partdown 2
+part "Einschmelzmutter M2" {
+  material "brass"
+  color "#c9a227"
+  bought
+  designation "Einschmelzmutter M2 x 4, 3,2 mm außen"
+  // rough: Rändel nur als Zylinder in Lochgröße gezeichnet, Maße vor dem Druck an der echten Mutter prüfen
+  sketch ring_plan on xy(0) { ring = circle(d: 3) - circle(d: 2) }
+  ring = extrude(ring_plan, 4, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,34 @@
+partdown 2
+part "Servo Miuzei MF90" {
+  material "ABS"
+  color "#74797e"
+  mass 13.5 g
+  bought
+  designation "Miuzei MF90, 9-g-Servo mit Metallgetriebe"
+  // Nullpunkt: Achse der Welle, Unterseite des Gehäuses. Beschriftete Maße stammen aus dem Maßbild
+  // Am echten Servo gemessen, ab Gehäuseboden: Laschen unten 18 mm, Laschen 2,7 mm dick, Turm 28,3 mm, Wellenspitze 32,6 mm
+  // rough: Versatz der Welle ist aus der Zeichnung abgemessen, etwa 0,3 bis 0,5 mm ungenau
+  param shaft_off: length = 5.37 in 5..5.9 "Welle neben der Mitte"
+  sketch case_plan on xy { case = rect(22.6, 12.2, center: [-shaft_off, 0], corner: 0.4) }
+  case = extrude(case_plan, 22.4)
+  param ear_z: length = 18 in 15.5..18.5 "Unterkante der Laschen über der Unterseite"
+  param ear_t: length = 2.7 in 2.2..3 "Dicke der Laschen"
+  sketch ear_plan on xy(ear_z) {
+    plate = rect(32.2, 12.2, center: [-shaft_off, 0], corner: 0.4)
+    holes = repeat(circle(d: 2), at: [[-shaft_off - 13.8, 0], [13.8 - shaft_off, 0]])
+    slits = repeat(rect(3, 1.2), at: [[-shaft_off - 15.6, 0], [15.6 - shaft_off, 0]])
+    outline = plate - holes - slits
+  }
+  ears = extrude(ear_plan, ear_t)
+  sketch tower_plan on xy(22) {
+    round_part = circle(d: 11.8)
+    small_part = circle(d: 5.6, center: [-6.4, 0])
+    tower = round_part + small_part
+  }
+  tower = extrude(tower_plan, 6.3)
+  sketch shaft_plan on xy(28) { shaft = circle(d: 4.6) }
+  shaft = extrude(shaft_plan, 4.6)
+  color shaft "#c4c8cc"
+  frame ear_top = place(origin: [0, 0, ear_z + ear_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame ear_bottom = place(origin: [0, 0, ear_z], z: [0, 0, 1], x: [1, 0, 0])
+}

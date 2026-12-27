@@ -6,3 +6,6 @@ __pycache__/
 board.local
 web/dist/
 firmware/data/*.gz
+
+# enthält board.local; der Inhalt ist der erste Commit
+archiv/*.zip

@@ -3,10 +3,10 @@
 
 namespace motion {
 
-constexpr float kHipXyMm = 26.0f;
+constexpr float kHipXyMm = 31.0f;
 constexpr float kHipToKneeMm = 24.0f;
 constexpr float kKneeAboveHipMm = 8.8f;
-constexpr float kThighMm = 43.174f;
+constexpr float kThighMm = 48.0f;
 constexpr float kAnkleToSoleMm = 17.0f;
 constexpr float kSoleRadialMm = 6.46f;
 constexpr float kSoleOutwardMm = 6.4f;
@@ -23,9 +23,9 @@ constexpr float kStandLiftDeg = 40.0f;
 constexpr float kRestLiftDeg = 2.0f;
 constexpr float kWalkHipCenterDeg = 12.0f;
 constexpr float kStrokeDeg = 24.0f;
-constexpr float kSwingLiftDeg = 24.0f;
+constexpr float kFootRaiseMm = 7.0f;  // mehr hebt höher, wackelt aber stärker
 constexpr float kSwingShare = 0.35f;
-constexpr float kPeriodS = 0.8f;
+constexpr float kPeriodS = 0.9f;
 
 constexpr float kHulaDurationS = 1.6f;
 constexpr float kHulaAmplitudeDeg = 6.0f;

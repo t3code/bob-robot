@@ -1,0 +1,59 @@
+partdown 2
+part "Akkudeckel" {
+  material "PLA"
+  color "#33383d"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  // Gegenstück zum Displayrahmen auf der Unterseite. Die Innenseite ist eben und liegt bei z = 0 am Rumpf an, die Außenseite zeigt nach +z
+  param rise: length = 4.2 in 4..4.5 "Höhe unter dem Boden, die Hüftarme stehen 5 mm vor"
+  param edge_r: length = 0.6 in 0.4..1 "Kantenradius"
+  param corner_r: length = 6 in 1..7 "Radius der Ecken in der Taille, wie am Displayrahmen"
+  sketch mound_low on xy(0) { outline = path([32, -8.36], line([32, 8.36]), line([20.2, 24.5016]), line([20.2, 32.7]), arc([14.2, 38.7], through: [18.4426, 36.9426]), line([-14.2, 38.7]), arc([-20.2, 32.7], through: [-18.4426, 36.9426]), line([-20.2, 24.5016]), line([-32, 8.36]), line([-32, -8.36]), line([-20.2, -24.5016]), line([-20.2, -32.7]), arc([-14.2, -38.7], through: [-18.4426, -36.9426]), line([14.2, -38.7]), arc([20.2, -32.7], through: [18.4426, -36.9426]), line([20.2, -24.5016]), line([32, -8.36])) }
+  sketch mound_high on xy(rise) { outline = path([27.8, -6.9885], line([27.8, 6.9885]), line([16.0, 23.1302]), line([16.0, 32.7]), arc([14.2, 34.5], through: [15.4728, 33.9728]), line([-14.2, 34.5]), arc([-16.0, 32.7], through: [-15.4728, 33.9728]), line([-16.0, 23.1302]), line([-27.8, 6.9885]), line([-27.8, -6.9885]), line([-16.0, -23.1302]), line([-16.0, -32.7]), arc([-14.2, -34.5], through: [-15.4728, -33.9728]), line([14.2, -34.5]), arc([16.0, -32.7], through: [15.4728, -33.9728]), line([16.0, -23.1302]), line([27.8, -6.9885])) }
+  mound = loft([mound_low, mound_high])
+  soft_waist = fillet(edges(near: [29.9, 7.674, rise / 2]) + edges(near: [29.9, -7.674, rise / 2]) + edges(near: [-29.9, 7.674, rise / 2]) + edges(near: [-29.9, -7.674, rise / 2]) + edges(near: [18.1, 23.816, rise / 2]) + edges(near: [18.1, -23.816, rise / 2]) + edges(near: [-18.1, 23.816, rise / 2]) + edges(near: [-18.1, -23.816, rise / 2]), corner_r)
+  // Links und rechts fällt die Außenseite wie am Displayrahmen flach ab
+  param deck_low: length = 2.5 in 2.3..3 "Höhe der Schräge außen, darin sitzen die Schraubenköpfe"
+  param deck_x: length = 16.0 in 15.5..17 "Hier beginnt die Schräge, ab der Mitte"
+  sketch slope_view on xz { keep = polygon([[-32 + deck_low, -9], [32 - deck_low, -9], [32 - deck_low, deck_low], [deck_x, rise], [deck_x, 9], [-deck_x, 9], [-deck_x, rise], [-32 + deck_low, deck_low]]) + rect(80, deck_low + 9, center: [0, (deck_low - 9) / 2]) }
+  deck = cut(slope_view, outside: true)
+  // Oberkante weich
+  soft_rim = fillet(edges(mound.end, mound.sides) + edges(deck, mound.sides) + edges(deck, soft_waist), edge_r)
+  // Links und rechts je ein vertieftes Feld mit flach geneigtem Boden, darin liegen die Schrauben
+  sketch field_right_low on xy(1.99) { field = polygon([[17.15, -17.1426], [27.45, -5.2507], [27.45, 5.2507], [17.15, 17.1426]], corner: [1.4, 1, 1, 1.4]) }
+  sketch field_right_high on xy(4.6) { field = polygon([[16.05, -20.2766], [28.55, -5.8446], [28.55, 5.8446], [16.05, 20.2766]], corner: [2.4, 1.4, 1.4, 2.4]) }
+  field_right = cut(loft: [field_right_low, field_right_high])
+  sketch field_left_low on xy(1.99) { field = polygon([[-17.15, -17.1426], [-27.45, -5.2507], [-27.45, 5.2507], [-17.15, 17.1426]], corner: [1.4, 1, 1, 1.4]) }
+  sketch field_left_high on xy(4.6) { field = polygon([[-16.05, -20.2766], [-28.55, -5.8446], [-28.55, 5.8446], [-16.05, 20.2766]], corner: [2.4, 1.4, 1.4, 2.4]) }
+  field_left = cut(loft: [field_left_low, field_left_high])
+  sketch floor_right_in on yz(15.7) { ramp = polygon([[-19.495, 0.6], [19.495, 0.6], [19.495, 2.827], [-19.495, 2.827]]) }
+  sketch floor_right_out on yz(29.2) { ramp = polygon([[-3.908, 0.6], [3.908, 0.6], [3.908, 1.977], [-3.908, 1.977]]) }
+  floor_right = loft([floor_right_in, floor_right_out])
+  sketch floor_left_in on yz(-15.7) { ramp = polygon([[-19.495, 0.6], [19.495, 0.6], [19.495, 2.827], [-19.495, 2.827]]) }
+  sketch floor_left_out on yz(-29.2) { ramp = polygon([[-3.908, 0.6], [3.908, 0.6], [3.908, 1.977], [-3.908, 1.977]]) }
+  floor_left = loft([floor_left_in, floor_left_out])
+  // In der Mitte ein flaches Feld, so groß wie der Platz, den oben das Display einnimmt
+  sketch panel_high on xy(rise + 0.2) { panel = rect(26.8, 63.8, corner: 3) }
+  sketch panel_low on xy(rise - 0.8) { panel = rect(24.8, 61.8, corner: 2) }
+  panel = cut(loft: [panel_low, panel_high])
+  // Obere Kanten der Felder gebrochen, Kehle rund um die Böden
+  field_soft = fillet(edges(field_right, deck) + edges(field_left, deck) + edges(panel, mound.end), 0.3)
+  param floor_r: length = 0.2 in 0.1..0.3 "Radius rund um die Feldböden"
+  floor_soft = fillet(edges(floor_right, field_right) + edges(floor_left, field_left) + edges(panel.start, panel.walls), floor_r)
+  // Senklöcher für M3 x 10
+  sketch screw_plan on xy(8) { bores = repeat(circle(d: 3.4), at: [[23.8, 0], [-23.8, 0]]) }
+  screw_bores = cut(screw_plan)
+  sketch sink_low_r on xy(0.44) { sink = circle(d: 3.4, center: [23.8, 0]) }
+  sketch sink_high_r on xy(2.04) { sink = circle(d: 6.6, center: [23.8, 0]) }
+  sink_r = cut(loft: [sink_low_r, sink_high_r])
+  sketch head_r_plan on xy(4.04) { head = circle(d: 6.6, center: [23.8, 0]) }
+  head_r = cut(head_r_plan, depth: 2.01)
+  sketch sink_low_l on xy(0.44) { sink = circle(d: 3.4, center: [-23.8, 0]) }
+  sketch sink_high_l on xy(2.04) { sink = circle(d: 6.6, center: [-23.8, 0]) }
+  sink_l = cut(loft: [sink_low_l, sink_high_l])
+  sketch head_l_plan on xy(4.04) { head = circle(d: 6.6, center: [-23.8, 0]) }
+  head_l = cut(head_l_plan, depth: 2.01)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Die ebene Innenseite liegt auf dem Druckbett
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, -1])
+}

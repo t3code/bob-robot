@@ -1,0 +1,70 @@
+partdown 2
+part "Fuß" {
+  material "PLA"
+  color "#e9eae7"
+  made by print(walls: 2, infill: 10)
+  or made by print(process: "SLS"), material "PA12"
+  // Nullpunkt: untere Bohrung, der Boden liegt 17 mm tiefer
+  param sole_h: length = 2.2 in 1.6..2.4 "Dicke der Sohle"
+  // Ein Radius für alle Außenkanten, bei allen Teilen gleich
+  param edge_r: length = 0.6 in 0.4..1 "Kantenradius"
+  param corner_r: length = 2 in 1..3.2 "Radius der Eckkanten außen"
+  // Eine ruhige Linie von der Spitze über beide Gelenke, mindestens 5 mm um jede Bohrung
+  sketch side_view on xz {
+    outline = polygon([[0.5, -17], [12, -17], [19.5, -6.5], [19.5, 32.2], [9.9, 39.2], [5.2, 13], [-5, 1.94], [-5, -6.5]], corner: [0.6, 0, 0, 0, edge_r + 0.1, 3, 2, 4.5])
+  }
+  block = extrude(side_view, 16.6, both: true)
+  // Außenkanten schräg mit weichen Übergängen
+  sketch plan on xy { outline = polygon([[-10, -8.3], [16.5, -8.3], [19.5, -5.3], [19.5, 5.3], [16.5, 8.3], [-10, 8.3]], corner: 0) }
+  bevels = cut(plan, outside: true)
+  // Die schrägen Kanten unten an den Seiten, bis in die Sohle
+  param toe_r: length = 1.3 in 0.6..2 "Radius der unteren Seitenkanten"
+  soft_toe = fillet(edges(near: [14.25, 8.3, -13.85]) + edges(near: [14.25, -8.3, -13.85]), toe_r)
+  // Die Flächen vorn gehen weich ineinander über, von den Spitzen bis zur Sohle
+  soft_corners = fillet(edges(near: [19.5, 0, -6.5]) + edges(near: [19.5, 5.3, 12]) + edges(near: [19.5, -5.3, 12]) + edges(near: [16.5, 8.3, 12]) + edges(near: [16.5, -8.3, 12]) + edges(near: [18, 6.8, -8.6]) + edges(near: [18, -6.8, -8.6]), corner_r)
+  // Die Ecke unter den Spitzen: außen wie die Eckkanten, zu den Spitzen hin auslaufend auf den Kantenradius
+  top_round = fillet(edges(near: [19.5, 0, 32.2]), [edge_r, 0.8, 1.3, corner_r, 1.3, 0.8, edge_r], at: [[13, -8.3, 36.9396], [15.2, -8.3, 35.3354], [18, -6.8, 33.2938], [19.5, 0, 32.2000], [18, 6.8, 33.2938], [15.2, 8.3, 35.3354], [13, 8.3, 36.9396]])
+  // Schlitz für Beingabel und Strebe. Die Außenwand weicht oben innen der Strebe aus
+  sketch gap_view on xz { gap = polygon([[-12, -8.6], [8.9, -8.6], [15.9, -1.6], [15.9, 13], [16.4, 17], [16.5, 26.3], [17.75, 33.8], [17.75, 45], [-12, 45]], corner: [0, 3, 3, 3, 3, 3, 3, 0, 0]) }
+  gap = cut(gap_view, both: true, depth: 10.6)
+  // Gerader Ausschnitt mit kleinen Eckradien in der Außenwand zwischen den Spitzen
+  param cut_z: length = 25.7 in 24.5..27.2 "Unterkante des Ausschnitts"
+  param cut_r: length = 1.8 in 1.2..5 "Radius der inneren Ecken"
+  sketch cutout_view on yz(18) { u = polygon([[-5.3, cut_z], [5.3, cut_z], [5.3, 46], [-5.3, 46]], corner: [cut_r, cut_r, 0, 0]) }
+  cutout = cut(cutout_view, both: true, depth: 8)
+  // Außenkanten der Wangen und Rand des Ausschnitts bis in die Spitzen in einem Zug weich
+  soft_edges = fillet(edges(cutout, bevels, convex) + edges(cutout, block, convex) + edges(cutout, soft_corners, convex) + edges(cutout, top_round, convex), edge_r)
+  // M3 x 16: die Schraube schneidet sich ihr Gewinde in beide Wangen, ohne Mutter
+  param thread_d: length = 2.8 in 2.6..3.2 "Loch für die M3-Schrauben"
+  sketch near_view on xz(4) {
+    low = circle(d: thread_d)
+    high = circle(d: thread_d, center: [12, 23])
+  }
+  near_bores = cut(near_view, both: true, depth: 10)
+  sketch far_view on xz(-4) {
+    low = circle(d: thread_d)
+    high = circle(d: thread_d, center: [12, 23])
+  }
+  far_bores = cut(far_view, both: true, depth: 10)
+  // Flache Vertiefung unten auf beiden Wangen, wie auf den Hüftgelenken: gleiche Tiefe, 45-Grad-Fase, gleiche Radien. Die Oberkante steigt unter dem Schraubenkopf an
+  param field_h: length = 0.6 in 0.3..0.8 "Tiefe der Vertiefung"
+  param field_r: length = 0.25 in 0.1..0.5 "Radius an der Fase der Vertiefung, oben und unten gleich"
+  param field_corner_r: length = 2 in 1..2.5 "Radius der Ecken der Vertiefung"
+  sketch field_near_plan on xz(8.3) { field = polygon([[1.0256, -12.4000], [12.0906, -12.4000], [13.9000, -9.8668], [13.9000, -0.8443], [-2.0105, -6.6038]]) }
+  sketch field_near_floor on xz(7.7) { field = polygon([[1.3886, -11.8000], [11.7818, -11.8000], [13.3000, -9.6745], [13.3000, -1.6996], [-1.1602, -6.9341]]) }
+  field_near = cut(loft: [field_near_plan, field_near_floor])
+  field_near_corners = fillet(edges(near: [1.207, -8.0, -12.100]) + edges(near: [11.936, -8.0, -12.100]) + edges(near: [13.600, -8.0, -9.771]) + edges(near: [13.600, -8.0, -1.272]) + edges(near: [-1.585, -8.0, -6.769]), field_corner_r)
+  field_near_soft = fillet(edges(near: [6.56, -7.7, -11.80]) + edges(near: [6.56, -8.3, -12.4]), field_r)
+  sketch field_far_plan on xz(-8.3) { field = polygon([[1.0256, -12.4000], [12.0906, -12.4000], [13.9000, -9.8668], [13.9000, -0.8443], [-2.0105, -6.6038]]) }
+  sketch field_far_floor on xz(-7.7) { field = polygon([[1.3886, -11.8000], [11.7818, -11.8000], [13.3000, -9.6745], [13.3000, -1.6996], [-1.1602, -6.9341]]) }
+  field_far = cut(loft: [field_far_plan, field_far_floor])
+  field_far_corners = fillet(edges(near: [1.207, 8.0, -12.100]) + edges(near: [11.936, 8.0, -12.100]) + edges(near: [13.600, 8.0, -9.771]) + edges(near: [13.600, 8.0, -1.272]) + edges(near: [-1.585, 8.0, -6.769]), field_corner_r)
+  field_far_soft = fillet(edges(near: [6.56, 7.7, -11.80]) + edges(near: [6.56, 8.3, -12.4]), field_r)
+  // Unten kommt eine griffige Sohle
+  sole_cut = cut(below: xy(sole_h - 17))
+  frame ankle = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame low_screw = place(origin: [0, -8.3, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame high_screw = place(origin: [12, -8.3, 23], z: [0, -1, 0], x: [1, 0, 0])
+  frame sole_seat = place(origin: [0, 0, sole_h - 17], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [6, 0, sole_h - 17], z: [0, 0, -1])
+}

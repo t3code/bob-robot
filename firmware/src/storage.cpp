@@ -1,5 +1,7 @@
 #include "storage.h"
 
+#include "eyes.h"
+
 #include <Preferences.h>
 #include <esp_random.h>
 
@@ -77,6 +79,21 @@ void saveDisplaySettings(const DisplaySettings& settings) {
   prefs.putUChar("bright", settings.brightness);
   prefs.putBool("flip", settings.flipped);
   prefs.putBool("kids", settings.kids);
+  prefs.end();
+}
+
+int loadEyeRaisePx() {
+  Preferences prefs;
+  if (!prefs.begin(kNamespace, true)) return eyes::kDefaultRaisePx;
+  const int px = prefs.isKey("eyeraise") ? prefs.getUChar("eyeraise") : eyes::kDefaultRaisePx;
+  prefs.end();
+  return px <= eyes::kMaxRaisePx ? px : eyes::kDefaultRaisePx;
+}
+
+void saveEyeRaisePx(int px) {
+  Preferences prefs;
+  if (!prefs.begin(kNamespace, false)) return;
+  prefs.putUChar("eyeraise", static_cast<uint8_t>(px));
   prefs.end();
 }
 

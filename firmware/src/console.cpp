@@ -29,6 +29,7 @@ constexpr const char* kHelp =
     "period <s>        Schrittperiode 1.2 bis 2.5\n"
     "gesture <name>    Geste im Stand, ohne Namen: Liste\n"
     "eyes <name>       Augen-Ausdruck, ohne Namen: Liste, auto = selbst\n"
+    "eyeraise <0-10>   Augen im Fenster hoeher setzen, ab Werk 5\n"
     "page <0-5> | shot   Displayseite waehlen, 5 = Systemcheck | Bildschirmfoto (tools/screenshot.py)\n"
     "tap <x> <y> [ms] | swipe <x0> <y0> <x1> <y1> <ms>   Finger nachahmen\n"
     "scan              I2C-Bus absuchen (nur in RUHE)\n"
@@ -219,6 +220,13 @@ void handle(char* line) {
     for (int i = 0; i < (swipe ? 4 : 2); ++i) v[i] = static_cast<int>(nextFloat(&save, 0));
     if (!swipe) v[2] = v[0], v[3] = v[1];
     return cockpit::injectTouch(v[0], v[1], v[2], v[3], static_cast<uint32_t>(nextFloat(&save, 120)));
+  }
+  if (!strcmp(word, "eyeraise")) {
+    if (motion_task::snapshot().state != brain::State::Rest) return void(Serial.println("nur in RUHE"));
+    const int px = constrain(static_cast<int>(nextFloat(&save, eyes::kDefaultRaisePx)), 0, eyes::kMaxRaisePx);
+    i2c_task::setEyeRaise(px);
+    storage::saveEyeRaisePx(px);
+    return void(Serial.printf("Augen %d Pixel ueber der Mitte, gespeichert\n", px));
   }
   if (!strcmp(word, "eyes")) {
     const char* name = strtok_r(nullptr, " ", &save);

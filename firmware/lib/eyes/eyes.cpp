@@ -105,6 +105,7 @@ Picture Animator::update(uint32_t nowMs, const Face& face) {
 
   Picture picture;
   picture.timeMs = nowMs;
+  picture.centerYPx = kHeightPx / 2 - raisePx_;
   picture.gazeXPx = gazeX_ * kGazeRangeXPx;
   picture.gazeYPx = gazeY_ * kGazeRangeYPx;
   const float wander = 2 * kPi * (nowMs % kWanderPeriodMs) / kWanderPeriodMs;
@@ -152,9 +153,9 @@ Picture Animator::update(uint32_t nowMs, const Face& face) {
     eye.widthPx *= nearness;
     eye.heightPx = std::max(kClosedHeightPx, eye.heightPx * nearness * open);
     eye.radiusPx = std::min({eye.radiusPx, eye.heightPx / 2, eye.widthPx / 2});
-    const float limitY = kHeightPx / 2 - eye.heightPx / 2 - 2;
+    const float halfPx = eye.heightPx / 2;
     eye.centerXPx = kWidthPx / 2 + picture.gazeXPx + (i == 0 ? -kEyeOffsetXPx : kEyeOffsetXPx);
-    eye.centerYPx = kHeightPx / 2 + std::clamp(eye.centerYPx + picture.gazeYPx, -limitY, limitY);
+    eye.centerYPx = std::clamp(picture.centerYPx + eye.centerYPx + picture.gazeYPx, halfPx + 2, kVisibleHeightPx - 1 - halfPx);
     (i == 0 ? picture.left : picture.right) = eye;
   }
   return picture;
@@ -214,8 +215,8 @@ void Frame::draw(const Picture& p) {
 }
 
 void Frame::drawSymbol(const Picture& p) {
-  const float cx = kWidthPx / 2 + p.shiftXPx, cy = kHeightPx / 2 + p.shiftYPx;
-  const float gx = cx + p.gazeXPx, gy = cy + p.gazeYPx * 0.6f;
+  const float cx = kWidthPx / 2 + p.shiftXPx, cy = p.centerYPx + p.shiftYPx;
+  const float gx = cx + p.gazeXPx, gy = cy + std::clamp(p.gazeYPx * 0.6f, -3.5f, 3.5f);
   const float open = std::max(p.open, 0.06f);
   const float seconds = (p.timeMs % 60000) * 0.001f;
   switch (p.symbol) {

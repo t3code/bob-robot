@@ -1,0 +1,18 @@
+partdown 2
+part "Kugellager F693ZZ" {
+  material "304 stainless"
+  color "#c9cdd2"
+  mass 1 g
+  bought
+  designation "F693ZZ, 3 x 8 x 4 mm mit Flansch"
+  // Nullpunkt: Mitte der Unterseite, der Flansch liegt außen
+  param flange_t: length = 0.9 in 0.7..0.9 "Dicke des Flansches, je nach Hersteller 0,7 oder 0,9 mm"
+  sketch half_view on xz { half = polygon([[1.5, 0], [4, 0], [4, 4 - flange_t], [4.75, 4 - flange_t], [4.75, 4], [1.5, 4]]) }
+  ring = revolve(half_view, axis: y)
+  sketch groove_plan on xy(4) { groove = circle(d: 7.2) - circle(d: 4.4) }
+  groove = cut(groove_plan, depth: 0.15)
+  color groove "#8f959b"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Der Linsenkopf liegt flach auf dem Innenring
+  frame screw = place(origin: [0, 0, 4], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,19 @@
+partdown 2
+part "Servohebel, einarmig" {
+  material "PA12"
+  color "#1b1c1f"
+  mass 0.4 g
+  bought
+  designation "liegt dem Servo bei, 21,7 mm"
+  // Länge 21,7 mm und Breite 6,7 mm an der Welle gemessen, Breite der Spitze aus dem Produktbild abgeleitet
+  // Dicke 2 mm und Gesamthöhe mit Wellenaufnahme 4,8 mm gemessen
+  sketch arm_plan on xy { arm = slot(from: [0, 0], to: [16.5, 0], width: 6.7, end_width: 3.7) }
+  arm = extrude(arm_plan, 2)
+  sketch hub_plan on xy(0.5) { hub = circle(d: 6.7) }
+  hub = extrude(hub_plan, 3.3, down: true)
+  sketch bore_plan on xy(-5) { bore = circle(d: 4.7) }
+  bore = cut(bore_plan)
+  sketch holes_plan on xy(-5) { small = repeat(circle(d: 1), at: row(from: [6, 0], to: [16, 0], count: 6)) }
+  small_holes = cut(holes_plan)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

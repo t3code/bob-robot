@@ -1,0 +1,17 @@
+partdown 2
+part "Schraube M3" {
+  material "304 stainless"
+  color "#b9bec4"
+  bought
+  designation "M3 x {length}"
+  param length: length = 20 in 6..30 "Länge"
+  param flush: count = 0 in 0..1 "1 für Senkkopf"
+  sketch rod_plan on xy { rod = circle(d: 3) }
+  rod = extrude(rod_plan, length, down: true)
+  // Senkkopf oder Linsenkopf
+  sketch head_view on xz { half = polygon([[0, 0], [[2.8, 0], [2.8, 0]][flush], [[2.8, 1.2], [1.4, -1.4]][flush], [[2.2, 2], [1, -1.6]][flush], [[0, 2], [0, -1.6]][flush]]) }
+  head = revolve(head_view, axis: y)
+  sketch drive_plan on xy([2, 0][flush]) { hex = ngon(6, across: 2) }
+  drive = cut(drive_plan, depth: 1.1)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

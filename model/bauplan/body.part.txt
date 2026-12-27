@@ -1,0 +1,523 @@
+partdown 2
+part "Rumpf" {
+  material "PLA"
+  color "#e9eae7"
+  made by print(walls: 2, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+  // Mitte des Körpers ist der Nullpunkt, die Front zeigt nach -Y. Maße für Servos vom Typ MF90
+  // Boden, Seiten und Oberseite über den Hüften sind ein Stück. Der Deckel sitzt nur in der Mitte, so bleiben beim Öffnen alle Beine dran
+  param stand: length = -39.052 in -50..0 "Bodenhöhe unter dem Gehäuse"
+  // Servo gemessen: 18 mm vom Gehäuseboden bis unter die Laschen, Laschen 2,7 mm dick. Die Hüftservos kommen von unten, das Gewicht drückt sie gegen diese Auflage
+  param shelf_z: length = 9 in 8.7..9.4 "Auflage der Servolaschen"
+  // Der Boden reicht bis dicht über die unteren Hüftarme, die Getriebe der Hüftservos liegen darin versenkt
+  param belly: length = 1 in 0..1 "Boden tiefer als die Hüftebene"
+  param top_z: length = 31.8 in 31..33 "Oberseite über der Hüftebene"
+  param floor_t: length = 2.4 in 2.2..4 "Dicke des Bodens"
+  // Ein Radius für alle Außenkanten, bei allen Teilen gleich
+  param edge_r: length = 0.6 in 0.4..1 "Kantenradius"
+  param corner_r: length = 6 in 1..7 "Radius der vier Eckkanten"
+
+  let outline_shape = formula(d, is: offset(polygon([[35, -8.05], [35, 8.05], [42.07, 41.2], [25.222, 50.4], [-25.222, 50.4], [-42.07, 41.2], [-35, 8.05], [-35, -8.05], [-42.07, -41.2], [-25.222, -50.4], [25.222, -50.4], [42.07, -41.2]], corner: [6, 6, 6, 0, 0, 6, 6, 6, 6, 0, 0, 6]), -d))
+  sketch plan on xy(-belly) { outline = polygon([[35, -8.05], [35, 8.05], [42.07, 41.2], [25.222, 50.4], [-25.222, 50.4], [-42.07, 41.2], [-35, 8.05], [-35, -8.05], [-42.07, -41.2], [-25.222, -50.4], [25.222, -50.4], [42.07, -41.2]], corner: [6, 6, 6, 0, 0, 6, 6, 6, 6, 0, 0, 6]) }
+  block = extrude(plan, top_z + belly)
+  // Umlaufende Schräge zur Oberseite, wie eine Schulter
+  shoulder = chamfer(edges(block.top, block.sides), 3)
+  // Bug und Heck gleich: ebene Flächen ziehen von den Ecken des Gehäuses auf die orange Einfassung zu
+  sketch side_view on yz { outline = polygon([[-44.46, -3], [44.46, -3], [50.4, 3.6], [50.4, 23.2], [43.195, 36.3], [-43.195, 36.3], [-50.4, 23.2], [-50.4, 3.6]]) }
+  nose_and_tail = cut(side_view, outside: true)
+  // Je Ecke zwei Flächen, die vom Eck des Gehäuses auf die Ecken der Einfassung zulaufen
+  frame cheek_up_0_plane = place(origin: [25.854, 49.373, 21.361], z: [-0.263, -0.961, -0.088])
+  sketch cheek_up_0_plan on cheek_up_0_plane { field = rect(70, 70) }
+  cheek_up_0 = cut(cheek_up_0_plan, depth: 20)
+  frame cheek_up_1_plane = place(origin: [25.854, -49.373, 21.361], z: [-0.263, 0.961, -0.088])
+  sketch cheek_up_1_plan on cheek_up_1_plane { field = rect(70, 70) }
+  cheek_up_1 = cut(cheek_up_1_plan, depth: 20)
+  frame cheek_up_2_plane = place(origin: [-25.854, 49.373, 21.361], z: [0.263, -0.961, -0.088])
+  sketch cheek_up_2_plan on cheek_up_2_plane { field = rect(70, 70) }
+  cheek_up_2 = cut(cheek_up_2_plan, depth: 20)
+  frame cheek_up_3_plane = place(origin: [-25.854, -49.373, 21.361], z: [0.263, 0.961, -0.088])
+  sketch cheek_up_3_plan on cheek_up_3_plane { field = rect(70, 70) }
+  cheek_up_3 = cut(cheek_up_3_plan, depth: 20)
+  frame cheek_low_0_plane = place(origin: [26.316, 49.02, 4.894], z: [-0.277, -0.951, 0.14])
+  sketch cheek_low_0_plan on cheek_low_0_plane { field = rect(70, 70) }
+  cheek_low_0 = cut(cheek_low_0_plan, depth: 20)
+  frame cheek_low_1_plane = place(origin: [26.316, -49.02, 4.894], z: [-0.277, 0.951, 0.14])
+  sketch cheek_low_1_plan on cheek_low_1_plane { field = rect(70, 70) }
+  cheek_low_1 = cut(cheek_low_1_plan, depth: 20)
+  frame cheek_low_2_plane = place(origin: [-26.316, 49.02, 4.894], z: [0.277, -0.951, 0.14])
+  sketch cheek_low_2_plan on cheek_low_2_plane { field = rect(70, 70) }
+  cheek_low_2 = cut(cheek_low_2_plan, depth: 20)
+  frame cheek_low_3_plane = place(origin: [-26.316, -49.02, 4.894], z: [0.277, 0.951, 0.14])
+  sketch cheek_low_3_plan on cheek_low_3_plane { field = rect(70, 70) }
+  cheek_low_3 = cut(cheek_low_3_plan, depth: 20)
+  param nose_r: length = 6 in 1..8 "Radius zwischen den Flächen an Bug und Heck"
+  // Die vier Eckkanten zwischen Schulter und Schräge sind bewusst weicher
+  corner_soft = fillet(edges(nose_and_tail, shoulder), corner_r)
+  // Ein weicher Radius zwischen allen Flächen, die auf die Einfassung zulaufen
+  nose_soft = fillet(edges(near: [27.536, 49.136, 18.941]) + edges(near: [27.536, -49.136, 18.941]) + edges(near: [-27.536, 49.136, 18.941]) + edges(near: [-27.536, -49.136, 18.941]) + edges(near: [29.013, 48.33, 5.541]) + edges(near: [29.013, -48.33, 5.541]) + edges(near: [-29.013, 48.33, 5.541]) + edges(near: [-29.013, -48.33, 5.541]), nose_r)
+  // Die obere Kante läuft schmal unter der Schulter entlang und wird erst kurz vor der Einfassung weicher
+  nose_line_r = fillet(edges(near: [26.1, 48.877, 26]), [6, edge_r, edge_r, edge_r, edge_r, 6], at: [[21.48602, 50.40000, 23.2], [23.99864, 49.57500, 24.7], [29.02388, 47.92500, 27.7], [29.02388, -47.92500, 27.7], [23.99864, -49.57500, 24.7], [21.48602, -50.40000, 23.2]])
+  nose_line_l = fillet(edges(near: [-26.1, 48.877, 26]), [6, edge_r, edge_r, edge_r, edge_r, 6], at: [[-21.48602, 50.40000, 23.2], [-23.99864, 49.57500, 24.7], [-29.02388, 47.92500, 27.7], [-29.02388, -47.92500, 27.7], [-23.99864, -49.57500, 24.7], [-21.48602, -50.40000, 23.2]])
+  // Die untere Kante genauso wie die obere
+  nose_low_0 = fillet(edges(near: [26.863, 48.33, 1.3]), [4, edge_r, edge_r], at: [[20.92416, 50.4, 3.6], [23.63786, 49.455, 2.55], [30.22827, 47.16, 0]])
+  nose_low_1 = fillet(edges(near: [26.863, -48.33, 1.3]), [4, edge_r, edge_r], at: [[20.92416, -50.4, 3.6], [23.63786, -49.455, 2.55], [30.22827, -47.16, 0]])
+  nose_low_2 = fillet(edges(near: [-26.863, 48.33, 1.3]), [4, edge_r, edge_r], at: [[-20.92416, 50.4, 3.6], [-23.63786, 49.455, 2.55], [-30.22827, 47.16, 0]])
+  nose_low_3 = fillet(edges(near: [-26.863, -48.33, 1.3]), [4, edge_r, edge_r], at: [[-20.92416, -50.4, 3.6], [-23.63786, -49.455, 2.55], [-30.22827, -47.16, 0]])
+  // Rand der ebenen Fläche um die Einfassung, wie alle Außenkanten
+  frame_soft = fillet(edges(near: [0, 50.4, 23.200]) + edges(near: [0, 50.4, 3.600]) + edges(near: [0, -50.4, 23.200]) + edges(near: [0, -50.4, 3.600]) + edges(near: [23.35, 50.4, 17.641]) + edges(near: [23.35, -50.4, 17.641]) + edges(near: [-23.35, 50.4, 17.641]) + edges(near: [-23.35, -50.4, 17.641]) + edges(near: [23.072, 50.4, 7.841]) + edges(near: [23.072, -50.4, 7.841]) + edges(near: [-23.072, 50.4, 7.841]) + edges(near: [-23.072, -50.4, 7.841]), edge_r)
+
+  soft_top = fillet(edges(nose_and_tail, block.top) + edges(corner_soft, block.top) + edges(shoulder, block.top), edge_r)
+  // Unterkante weich
+  soft_floor = fillet(edges(block.bottom), edge_r)
+
+  // Innenraum
+  sketch room_plan on xy(27.4) {
+    inner = outline_shape(1.7)
+    long_box = rect(110, 91.6)
+    room = inner & long_box
+  }
+  room = cut(room_plan, depth: 27.4 + belly - floor_t)
+  sketch attic_plan on xy(29.9) {
+    inner = outline_shape(3)
+    long_box = rect(110, 85) + rect(30.6, 91.6)
+    room = inner & long_box
+  }
+  attic = cut(attic_plan, depth: 2.6)
+
+  // Der Rumpf druckt auf dem Bauch. Unter den vier Schultern wachsen die Decken über den Hüftservos mit 45 Grad von den Wänden nach innen, so brauchen sie keine Stützen. Rings um die Servos bleibt Luft
+  frame vault_rr_out_plane = place(origin: [8.867, 41.7161, 0], z: [-0.2079, -0.9781, 0], x: [0.9781, -0.2079, 0])
+  sketch vault_rr_out_view on vault_rr_out_plane { slope = polygon([[27.9778, 29.95], [27.9778, 29.9], [30.8778, 27.0], [30.8778, 29.95]]) }
+  vault_rr_out = extrude(vault_rr_out_view, 28.5)
+  frame vault_rr_in_plane = place(origin: [3.8771, 18.2406, 0], z: [0.2079, 0.9781, 0], x: [-0.9781, 0.2079, 0])
+  sketch vault_rr_in_view on vault_rr_in_plane { slope = polygon([[-19.7778, 29.95], [-19.7778, 29.9], [-8.8778, 19.0], [-8.8778, 29.95]]) }
+  vault_rr_in = extrude(vault_rr_in_view, 30.0)
+  frame vault_rr_waist_plane = place(origin: [30.6921, -6.5238, 0], z: [-0.9781, 0.2079, 0], x: [-0.2079, -0.9781, 0])
+  sketch vault_rr_waist_view on vault_rr_waist_plane { slope = polygon([[-22.0481, 29.95], [-22.0481, 29.9], [-11.6481, 19.5], [-11.6481, 29.95]]) }
+  vault_rr_waist = extrude(vault_rr_waist_view, 14.5)
+  frame vault_rr_end_plane = place(origin: [17, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  sketch vault_rr_end_view on vault_rr_end_plane { slope = polygon([[36.7, 29.95], [36.7, 29.9], [45.9, 20.7], [45.9, 29.95]]) }
+  vault_rr_end = extrude(vault_rr_end_view, 14)
+  frame vault_rr_cheek_plane = place(origin: [4.3893, -2.3946, 0], z: [0.8779, -0.4789, 0], x: [0.4789, 0.8779, 0])
+  sketch vault_rr_cheek_view on vault_rr_cheek_plane { slope = polygon([[48.0922, 29.95], [48.0922, 29.9], [54.016, 23.9762], [54.016, 29.95]]) }
+  vault_rr_cheek = extrude(vault_rr_cheek_view, 9.5)
+  frame vault_rf_out_plane = place(origin: [2.9415, -13.8389, 0], z: [0.2079, -0.9781, 0], x: [0.9781, 0.2079, 0])
+  sketch vault_rf_out_view on vault_rf_out_plane { slope = polygon([[27.9778, 29.95], [27.9778, 29.9], [30.8778, 27.0], [30.8778, 29.95]]) }
+  vault_rf_out = extrude(vault_rf_out_view, 28.5)
+  frame vault_rf_in_plane = place(origin: [10.1145, -47.585, 0], z: [-0.2079, 0.9781, 0], x: [-0.9781, -0.2079, 0])
+  sketch vault_rf_in_view on vault_rf_in_plane { slope = polygon([[-19.7778, 29.95], [-19.7778, 29.9], [-8.8778, 19.0], [-8.8778, 29.95]]) }
+  vault_rf_in = extrude(vault_rf_in_view, 30.0)
+  frame vault_rf_waist_plane = place(origin: [16.509, 3.5091, 0], z: [0.9781, 0.2079, 0], x: [-0.2079, 0.9781, 0])
+  sketch vault_rf_waist_view on vault_rf_waist_plane { slope = polygon([[-22.0481, 29.95], [-22.0481, 29.9], [-11.6481, 19.5], [-11.6481, 29.95]]) }
+  vault_rf_waist = extrude(vault_rf_waist_view, 14.5)
+  frame vault_rf_end_plane = place(origin: [31, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch vault_rf_end_view on vault_rf_end_plane { slope = polygon([[36.7, 29.95], [36.7, 29.9], [45.9, 20.7], [45.9, 29.95]]) }
+  vault_rf_end = extrude(vault_rf_end_view, 14)
+  frame vault_rf_cheek_plane = place(origin: [12.7289, 6.9444, 0], z: [-0.8779, -0.4789, 0], x: [0.4789, -0.8779, 0])
+  sketch vault_rf_cheek_view on vault_rf_cheek_plane { slope = polygon([[48.0922, 29.95], [48.0922, 29.9], [54.016, 23.9762], [54.016, 29.95]]) }
+  vault_rf_cheek = extrude(vault_rf_cheek_view, 9.5)
+  frame vault_lr_out_plane = place(origin: [-2.9415, 13.8389, 0], z: [-0.2079, 0.9781, 0], x: [-0.9781, -0.2079, 0])
+  sketch vault_lr_out_view on vault_lr_out_plane { slope = polygon([[27.9778, 29.95], [27.9778, 29.9], [30.8778, 27.0], [30.8778, 29.95]]) }
+  vault_lr_out = extrude(vault_lr_out_view, 28.5)
+  frame vault_lr_in_plane = place(origin: [-10.1145, 47.585, 0], z: [0.2079, -0.9781, 0], x: [0.9781, 0.2079, 0])
+  sketch vault_lr_in_view on vault_lr_in_plane { slope = polygon([[-19.7778, 29.95], [-19.7778, 29.9], [-8.8778, 19.0], [-8.8778, 29.95]]) }
+  vault_lr_in = extrude(vault_lr_in_view, 30.0)
+  frame vault_lr_waist_plane = place(origin: [-16.509, -3.5091, 0], z: [-0.9781, -0.2079, 0], x: [0.2079, -0.9781, 0])
+  sketch vault_lr_waist_view on vault_lr_waist_plane { slope = polygon([[-22.0481, 29.95], [-22.0481, 29.9], [-11.6481, 19.5], [-11.6481, 29.95]]) }
+  vault_lr_waist = extrude(vault_lr_waist_view, 14.5)
+  frame vault_lr_end_plane = place(origin: [-31, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  sketch vault_lr_end_view on vault_lr_end_plane { slope = polygon([[36.7, 29.95], [36.7, 29.9], [45.9, 20.7], [45.9, 29.95]]) }
+  vault_lr_end = extrude(vault_lr_end_view, 14)
+  frame vault_lr_cheek_plane = place(origin: [-12.7289, -6.9444, 0], z: [0.8779, 0.4789, 0], x: [-0.4789, 0.8779, 0])
+  sketch vault_lr_cheek_view on vault_lr_cheek_plane { slope = polygon([[48.0922, 29.95], [48.0922, 29.9], [54.016, 23.9762], [54.016, 29.95]]) }
+  vault_lr_cheek = extrude(vault_lr_cheek_view, 9.5)
+  frame vault_lf_out_plane = place(origin: [-8.867, -41.7161, 0], z: [0.2079, 0.9781, 0], x: [-0.9781, 0.2079, 0])
+  sketch vault_lf_out_view on vault_lf_out_plane { slope = polygon([[27.9778, 29.95], [27.9778, 29.9], [30.8778, 27.0], [30.8778, 29.95]]) }
+  vault_lf_out = extrude(vault_lf_out_view, 28.5)
+  frame vault_lf_in_plane = place(origin: [-3.8771, -18.2406, 0], z: [-0.2079, -0.9781, 0], x: [0.9781, -0.2079, 0])
+  sketch vault_lf_in_view on vault_lf_in_plane { slope = polygon([[-19.7778, 29.95], [-19.7778, 29.9], [-8.8778, 19.0], [-8.8778, 29.95]]) }
+  vault_lf_in = extrude(vault_lf_in_view, 30.0)
+  frame vault_lf_waist_plane = place(origin: [-30.6921, 6.5238, 0], z: [0.9781, -0.2079, 0], x: [0.2079, 0.9781, 0])
+  sketch vault_lf_waist_view on vault_lf_waist_plane { slope = polygon([[-22.0481, 29.95], [-22.0481, 29.9], [-11.6481, 19.5], [-11.6481, 29.95]]) }
+  vault_lf_waist = extrude(vault_lf_waist_view, 14.5)
+  frame vault_lf_end_plane = place(origin: [-17, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch vault_lf_end_view on vault_lf_end_plane { slope = polygon([[36.7, 29.95], [36.7, 29.9], [45.9, 20.7], [45.9, 29.95]]) }
+  vault_lf_end = extrude(vault_lf_end_view, 14)
+  frame vault_lf_cheek_plane = place(origin: [-4.3893, 2.3946, 0], z: [-0.8779, 0.4789, 0], x: [-0.4789, -0.8779, 0])
+  sketch vault_lf_cheek_view on vault_lf_cheek_plane { slope = polygon([[48.0922, 29.95], [48.0922, 29.9], [54.016, 23.9762], [54.016, 29.95]]) }
+  vault_lf_cheek = extrude(vault_lf_cheek_view, 9.5)
+  // Die Mitte bleibt frei
+  sketch vault_clear_plan on xy(29.9) { clear = polygon([[30.5, 5.4], [24.6, 11.3], [24.6, 17], [18.95, 24.6], [18.95, 42.5], [-18.95, 42.5], [-18.95, 24.6], [-24.6, 17], [-24.6, 11.3], [-30.5, 5.4], [-30.5, -5.4], [-24.6, -11.3], [-24.6, -17], [-18.95, -24.6], [-18.95, -42.5], [18.95, -42.5], [18.95, -24.6], [24.6, -17], [24.6, -11.3], [30.5, -5.4]]) }
+  vault_clear = cut(vault_clear_plan, depth: 18)
+  sketch vault_ends_plan on xy(27.4) { clear = rect(37.9, 91.6) }
+  vault_ends = cut(vault_ends_plan, depth: 16)
+
+  // Kleine 45-Grad-Kehle unter der Lippe, auf der der Deckelrand liegt. Sie wird mit der Lippe schmaler
+  sketch lip_rr_start on xz(-25.2) { cove = polygon([[17.25, 29.95], [19.2, 29.95], [19.2, 28.0]]) }
+  sketch lip_rr_mid on xz(-31) { cove = polygon([[17.25, 29.95], [19.2, 29.95], [19.2, 28.0]]) }
+  sketch lip_rr_tip on xz(-39.4) { cove = polygon([[19.0, 29.95], [19.2, 29.95], [19.2, 29.75]]) }
+  lip_rr = loft([lip_rr_start, lip_rr_mid])
+  lip_rr_taper = loft([lip_rr_mid, lip_rr_tip])
+  sketch lip_rf_start on xz(25.2) { cove = polygon([[17.25, 29.95], [19.2, 29.95], [19.2, 28.0]]) }
+  sketch lip_rf_mid on xz(31) { cove = polygon([[17.25, 29.95], [19.2, 29.95], [19.2, 28.0]]) }
+  sketch lip_rf_tip on xz(39.4) { cove = polygon([[19.0, 29.95], [19.2, 29.95], [19.2, 29.75]]) }
+  lip_rf = loft([lip_rf_start, lip_rf_mid])
+  lip_rf_taper = loft([lip_rf_mid, lip_rf_tip])
+  sketch lip_lr_start on xz(-25.2) { cove = polygon([[-17.25, 29.95], [-19.2, 29.95], [-19.2, 28.0]]) }
+  sketch lip_lr_mid on xz(-31) { cove = polygon([[-17.25, 29.95], [-19.2, 29.95], [-19.2, 28.0]]) }
+  sketch lip_lr_tip on xz(-39.4) { cove = polygon([[-19.0, 29.95], [-19.2, 29.95], [-19.2, 29.75]]) }
+  lip_lr = loft([lip_lr_start, lip_lr_mid])
+  lip_lr_taper = loft([lip_lr_mid, lip_lr_tip])
+  sketch lip_lf_start on xz(25.2) { cove = polygon([[-17.25, 29.95], [-19.2, 29.95], [-19.2, 28.0]]) }
+  sketch lip_lf_mid on xz(31) { cove = polygon([[-17.25, 29.95], [-19.2, 29.95], [-19.2, 28.0]]) }
+  sketch lip_lf_tip on xz(39.4) { cove = polygon([[-19.0, 29.95], [-19.2, 29.95], [-19.2, 29.75]]) }
+  lip_lf = loft([lip_lf_start, lip_lf_mid])
+  lip_lf_taper = loft([lip_lf_mid, lip_lf_tip])
+
+  // Zwei Längswände neben den Zellen verbinden Boden und Oberseite. In der Mitte enden sie gerade auf Höhe der Zellenoberkante, darüber und an den Enden bleibt Platz für Kabel.
+  param rib_t: length = 1.3 in 1.2..2 "Dicke der Längswände"
+  sketch rib_plan on yz(18.95 + rib_t / 2) { rib = polygon([[-46.2, 0], [46.2, 0], [46.2, 16.2], [32.5, 30], [28, 30], [15.765, 19.6], [-15.765, 19.6], [-28, 30], [-32.5, 30], [-46.2, 16.2]]) }
+  rib_r = extrude(rib_plan, rib_t, both: true)
+  sketch rib_plan_l on yz(-18.95 - rib_t / 2) { rib = polygon([[-46.2, 0], [46.2, 0], [46.2, 16.2], [32.5, 30], [28, 30], [15.765, 19.6], [-15.765, 19.6], [-28, 30], [-32.5, 30], [-46.2, 16.2]]) }
+  rib_l = extrude(rib_plan_l, rib_t, both: true)
+  // Geschlossene Decke über den Zellen, sie hält sie nach oben. Zu den Längswänden läuft sie mit 45 Grad aus, an den Enden bleibt Platz für Kontaktbleche und Kabel
+  param roof_z: length = 18 in 17.9..18.6 "Unterseite der Decke über den Zellen"
+  param roof_t: length = 1 in 1..1.6 "Dicke der Decke"
+  // Die Knicke zwischen Längswand, Schräge und Decke sind rund und folgen den Zellen
+  param roof_r: length = 7 in 2..7 "Radius innen im Akkufach, an Wand und Decke"
+  sketch cell_roof_view on xz { roof = polygon([[-19.4, roof_z + roof_t], [-19.4, 9.1], [-18.95, 9.1], [-18.95, 12.15], [-31.1 + roof_z, roof_z], [31.1 - roof_z, roof_z], [18.95, 12.15], [18.95, 9.1], [19.4, 9.1], [19.4, roof_z + roof_t]], corner: [0, 0, 0, roof_r, roof_r, roof_r, roof_r, 0, 0, 0]) }
+  cell_roof = extrude(cell_roof_view, 61, both: true)
+  // Große 45-Grad-Fase außen an der Decke, parallel zur Schräge innen. Dazwischen bleibt die Dicke der Längswand stehen, darüber ist Platz für Kabel
+  let roof_skin = 31.1 + rib_t * 1.41421
+  sketch roof_bevel_view on xz { away = polygon([[roof_skin - 21, 21], [21, roof_skin - 21], [21, 21]]) + polygon([[21 - roof_skin, 21], [-21, roof_skin - 21], [-21, 21]]) }
+  roof_bevel = cut(roof_bevel_view, both: true, depth: 33)
+  // Acht Stege halten die Laschen der Hüftservos, sie spannen zwischen Längswand und Außenwand
+  sketch bar_plan on xy(shelf_z) {
+    near_bars = rect(34, 8, center: [26.65, 10.537], turn: -12 deg) + rect(34, 8, center: [26.65, -10.537], turn: 12 deg) + rect(34, 8, center: [-26.65, 10.537], turn: 12 deg) + rect(34, 8, center: [-26.65, -10.537], turn: -12 deg)
+    far_bars = rect(34, 5.1, center: [32.815, 39.539], turn: -12 deg) + rect(34, 5.1, center: [32.815, -39.539], turn: 12 deg) + rect(34, 5.1, center: [-32.815, 39.539], turn: 12 deg) + rect(34, 5.1, center: [-32.815, -39.539], turn: -12 deg)
+    side_r = rect(40, 110, center: [39.2, 0])
+    side_l = rect(40, 110, center: [-39.2, 0])
+    bars = (near_bars + far_bars) & (side_r + side_l) & outline_shape(1)
+  }
+  bars = extrude(bar_plan, 5.6)
+  // An der Außenwand laufen die Stege als Rippen bis zur Oberseite durch, dort ziehen die Beine am stärksten
+  sketch root_plan on xy(shelf_z) {
+    near_roots = rect(34, 8, center: [26.65, 10.537], turn: -12 deg) + rect(34, 8, center: [26.65, -10.537], turn: 12 deg) + rect(34, 8, center: [-26.65, 10.537], turn: 12 deg) + rect(34, 8, center: [-26.65, -10.537], turn: -12 deg)
+    far_roots = rect(34, 5.1, center: [32.815, 39.539], turn: -12 deg) + rect(34, 5.1, center: [32.815, -39.539], turn: 12 deg) + rect(34, 5.1, center: [-32.815, 39.539], turn: 12 deg) + rect(34, 5.1, center: [-32.815, -39.539], turn: -12 deg)
+    ring = outline_shape(1) - outline_shape(4.4)
+    roots = (near_roots + far_roots) & ring
+  }
+  roots = extrude(root_plan, 20.4)
+  // Querwände zur Taille, sie verbinden Boden, Längswand, Außenwand und Steg
+  sketch web_plan on xy(0) {
+    near_webs = rect(34, 2.2, center: [26.203, 8.434], turn: -12 deg) + rect(34, 2.2, center: [26.203, -8.434], turn: 12 deg) + rect(34, 2.2, center: [-26.203, 8.434], turn: 12 deg) + rect(34, 2.2, center: [-26.203, -8.434], turn: -12 deg)
+    side_r = rect(40, 110, center: [39.2, 0])
+    side_l = rect(40, 110, center: [-39.2, 0])
+    webs = near_webs & (side_r + side_l) & outline_shape(1)
+  }
+  webs = extrude(web_plan, 9.5)
+  // Zwei Stirnwände tragen die Kontaktbleche. Das Blech geht durch den Schlitz und ist dahinter umgebogen
+  sketch end_front_view on xz(36) { wall = polygon([[-19.4, 0], [19.4, 0], [19.4, 26.4], [13.5, 20.5], [-13.5, 20.5], [-19.4, 26.4]]) }
+  end_front = extrude(end_front_view, 2, both: true)
+  sketch end_rear_view on xz(-36) { wall = polygon([[-19.4, 0], [19.4, 0], [19.4, 26.4], [13.5, 20.5], [-13.5, 20.5], [-19.4, 26.4]]) }
+  end_rear = extrude(end_rear_view, 2, both: true)
+  // Zweite Wand hinter jeder Stirnwand, dazwischen ein oben offener Schlitz für das Kontaktblech. Vorn zwei getrennte Schlitze für Plus und Minus, hinten ein breiter für die Brücke
+  param slot_w: length = 0.5 in 0.4..0.8 "Breite des Schlitzes, Blech 0,3 mm"
+  param slot_z: length = 8 in 7..12 "Boden des Schlitzes"
+  sketch back_wall_front_view on xz(37.4) { wall = polygon([[-17, slot_z - 1.5], [17, slot_z - 1.5], [17, 24], [13.5, 20.5], [-13.5, 20.5], [-17, 24]]) }
+  back_wall_front = extrude(back_wall_front_view, 1.2, both: true)
+  sketch back_wall_rear_view on xz(-37.4) { wall = polygon([[-19.4, slot_z - 1.5], [19.4, slot_z - 1.5], [19.4, 26.4], [13.5, 20.5], [-13.5, 20.5], [-19.4, 26.4]]) }
+  back_wall_rear = extrude(back_wall_rear_view, 1.2, both: true)
+  sketch slot_plan on xy(27) { slots = repeat(rect(10.5, slot_w), at: [[9.6, -36.2 - slot_w / 2], [-9.6, -36.2 - slot_w / 2]]) + rect(29.7, slot_w, center: [0, 36.2 + slot_w / 2]) }
+  contact_slots = cut(slot_plan, depth: 27 - slot_z)
+  // Kerben oben in der Innenwand führen das Blech seitlich
+  sketch notch_plan on xy(27) { notches = repeat(rect(10.5, 1.6), at: mirrored([[9.6, 35.6]], across: both)) }
+  end_notches = cut(notch_plan, depth: 9.5)
+  // Zwei Böcke zwischen den Hüftservos für die Schrauben der Akkuklappe, die Muttern liegen oben in Sechskanttaschen
+  sketch door_boss_plan on xy(0) { bosses = polygon([[19.5, 9.8], [33.8, 6.8], [33.8, -6.8], [19.5, -9.8]]) + polygon([[-19.5, 9.8], [-33.8, 6.8], [-33.8, -6.8], [-19.5, -9.8]]) }
+  door_bosses = extrude(door_boss_plan, 8.2)
+  // Innen dickere Wand in der Taille, außen liegt dort das versenkte Feld
+  sketch waist_pad_plan on xy(8) { pads = repeat(rect(1.8, 16), at: [[32.6, 0], [-32.6, 0]]) }
+  waist_pads = extrude(waist_pad_plan, 22)
+  // Verstärkung um jede Hüftschraube, als Steg von Schräge zu Schräge
+  sketch pad_plan on xy(27.8) { pads = repeat(circle(d: 12), at: mirrored([[31, 31]], across: both)) + rect(14.6, 11.4, center: [30.7, 31.06], turn: -12 deg) + rect(14.6, 11.4, center: [30.7, -31.06], turn: 12 deg) + rect(14.6, 11.4, center: [-30.7, 31.06], turn: 12 deg) + rect(14.6, 11.4, center: [-30.7, -31.06], turn: -12 deg) }
+  pads = extrude(pad_plan, 2.2)
+
+  // Akkufach für zwei Zellen 18650 nebeneinander, unten offen. Der Akkudeckel liegt flach unter dem Boden und wird mit zwei Schrauben in der Taille gehalten
+  param bay_w: length = 37.8 in 37.6..38 "Breite des Akkufachs"
+  param bay_l: length = 70 in 69..71 "Länge des Akkufachs, je Ende gut 2 mm für Blech und Moosgummi"
+  sketch bay_plan on xy(9) { bay = rect(bay_w, bay_l, corner: 0.6) }
+  battery_bay = cut(bay_plan, depth: 12)
+  // Vier Schächte für die Hüftservos, von unten offen, Welle nach unten
+  sketch well_plan on xy(shelf_z) { wells = rect(12.7, 32.8, center: [29.884, 25.747], turn: -12 deg) + rect(12.7, 32.8, center: [29.884, -25.747], turn: 12 deg) + rect(12.7, 32.8, center: [-29.884, 25.747], turn: 12 deg) + rect(12.7, 32.8, center: [-29.884, -25.747], turn: -12 deg) }
+  wells = cut(well_plan, depth: shelf_z + 5)
+  sketch window_plan on xy(27.4) {
+    cases = rect(12.75, 23.6, center: [29.936, 25.992], turn: -12 deg) + rect(12.75, 23.6, center: [29.936, -25.992], turn: 12 deg) + rect(12.75, 23.6, center: [-29.936, 25.992], turn: 12 deg) + rect(12.75, 23.6, center: [-29.936, -25.992], turn: -12 deg)
+    // Kabelnut nur auf der Seite ohne Achse. Der Schacht hat zur Achse hin 0,5 mm Luft extra, dorthin rückt der Servo beim Einfädeln, die Laschen halten ihn danach mittig
+    wires = rect(4.4, 3.35, center: [27.665, 15.305], turn: -12 deg) + rect(4.4, 3.35, center: [27.665, -15.305], turn: 12 deg) + rect(4.4, 3.35, center: [-27.665, 15.305], turn: 12 deg) + rect(4.4, 3.35, center: [-27.665, -15.305], turn: -12 deg)
+    windows = cases + wires
+  }
+  servo_windows = cut(window_plan, depth: 20)
+  // Einführschräge für das Kabel an der Unterkante der Nut
+  sketch wire_in_rr on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [27.618, 15.085], turn: -12 deg) }
+  sketch wire_up_rr on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [27.665, 15.305], turn: -12 deg) }
+  wire_lead_rr = cut(loft: [wire_in_rr, wire_up_rr])
+  sketch wire_in_fr on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [27.618, -15.085], turn: 12 deg) }
+  sketch wire_up_fr on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [27.665, -15.305], turn: 12 deg) }
+  wire_lead_fr = cut(loft: [wire_in_fr, wire_up_fr])
+  sketch wire_in_rl on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [-27.618, 15.085], turn: 12 deg) }
+  sketch wire_up_rl on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [-27.665, 15.305], turn: 12 deg) }
+  wire_lead_rl = cut(loft: [wire_in_rl, wire_up_rl])
+  sketch wire_in_fl on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [-27.618, -15.085], turn: -12 deg) }
+  sketch wire_up_fl on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [-27.665, -15.305], turn: -12 deg) }
+  wire_lead_fl = cut(loft: [wire_in_fl, wire_up_fl])
+  // Löcher für die Laschenschrauben, Abstand 27,6 mm
+  sketch ear_plan on xy(shelf_z) { ears = repeat(circle(d: 1.7), at: [[32.753, 39.246], [32.753, -39.246], [-32.753, 39.246], [-32.753, -39.246], [27.014, 12.249], [27.014, -12.249], [-27.014, 12.249], [-27.014, -12.249]]) }
+  ear_holes = cut(ear_plan, both: true, depth: 14)
+
+  sketch door_screw_plan on xy(-3) { screws = repeat(circle(d: 3.4), at: [[23.8, 0], [-23.8, 0]]) }
+  door_screws = cut(door_screw_plan, both: true, depth: 24)
+  sketch door_nut_plan on xy(12) { nuts = move(ngon(6, across: 5.7), by: [23.8, 0]) + move(ngon(6, across: 5.7), by: [-23.8, 0]) }
+  door_nuts = cut(door_nut_plan, depth: 12 - 4.2)
+  // Plus und Minus am hinteren Ende der Zellen, außen im Boden
+  sketch marks_plan on xy(-1) {
+    minus = rect(4, 1, center: [9.6, 42])
+    plus_a = rect(4, 1, center: [-9.6, 42])
+    plus_b = rect(1, 4, center: [-9.6, 42])
+    marks = minus + plus_a + plus_b
+  }
+  pole_marks = cut(marks_plan, both: true, depth: 1.2)
+
+  // Sitz der Blenden, vorn und hinten gleich, mit Durchbruch nach innen
+  param eye_z: length = 13.4 in 13..14 "Höhe der Blendenmitte"
+  param inset: length = 3.2 in 2.8..3.3 "Tiefe der Blenden"
+  sketch visor_front_plan on xz(50.4 - inset) { field = move(polygon([[-20, -8.3], [20, -8.3], [23.6, -1.2], [20.4, 8.3], [-20.4, 8.3], [-23.6, -1.2]], corner: 3), by: [0, eye_z]) }
+  sketch visor_front_out on xz(53) { field = move(polygon([[-20, -8.3], [20, -8.3], [23.6, -1.2], [20.4, 8.3], [-20.4, 8.3], [-23.6, -1.2]], corner: 3), by: [0, eye_z]) }
+  visor_front = cut(loft: [visor_front_plan, visor_front_out])
+  sketch visor_rear_plan on xz(-50.4 + inset) { field = move(polygon([[-20, -8.3], [20, -8.3], [23.6, -1.2], [20.4, 8.3], [-20.4, 8.3], [-23.6, -1.2]], corner: 3), by: [0, eye_z]) }
+  sketch visor_rear_out on xz(-53) { field = move(polygon([[-20, -8.3], [20, -8.3], [23.6, -1.2], [20.4, 8.3], [-20.4, 8.3], [-23.6, -1.2]], corner: 3), by: [0, eye_z]) }
+  visor_rear = cut(loft: [visor_rear_plan, visor_rear_out])
+  // Hinten ist hinter dem Lochmuster offen, die Löcher gehen bis nach innen durch
+  sketch port_plan on xz(-39) { port = rect(11.2, 8, center: [0, eye_z + 1], corner: 1.5) }
+  rear_port = cut(port_plan, depth: 30)
+
+  // Fach für das OLED-Modul hinter der Front, es wird von oben eingeschoben, die Pins zeigen nach unten
+  param eye_foot_z: length = 0.5 in 0.4..2.2 "Auflage des OLED-Moduls"
+  param eye_w: length = 28.3 in 27.7..28.6 "Breite des Fachs für das OLED"
+  sketch eye_plan on xy(29.4) { slot_room = rect(eye_w, 4.4, center: [0, -44]) }
+  eye_pocket = cut(eye_plan, depth: 29.4 - 4.3)
+  // Unten steht die Platine leicht im Boden, so bleibt über ihr Platz für das vertiefte Feld im Deckel
+  sketch eye_low_plan on xy(5) { foot_room = rect(eye_w, 3.4, center: [0, -43.5]) + rect(20, 4.4, center: [0, -39.9], corner: 0.6) }
+  eye_foot = cut(eye_low_plan, depth: 5 - eye_foot_z)
+  // Zwei Führungen halten die Platine an den Rändern. Sie wachsen mit 45 Grad aus der Frontwand, so drucken sie ohne Stützen
+  sketch guide_side_view on yz(15.35) { side = polygon([[-46.2, 1.5], [-41.7, 1.5], [-41.7, 23.5], [-46.2, 28]]) }
+  guide_side_r = extrude(guide_side_view, 2.4, both: true)
+  sketch guide_side_view_l on yz(-15.35) { side = polygon([[-46.2, 1.5], [-41.7, 1.5], [-41.7, 23.5], [-46.2, 28]]) }
+  guide_side_l = extrude(guide_side_view_l, 2.4, both: true)
+  sketch guide_lip_view on xz(42.4) { lips = polygon([[12.3, 1.5], [16.55, 1.5], [16.55, 23.5], [14.15, 23.5], [12.3, 21.6]]) + polygon([[-12.3, 1.5], [-16.55, 1.5], [-16.55, 23.5], [-14.15, 23.5], [-12.3, 21.6]]) }
+  guide_lips = extrude(guide_lip_view, 1.4, both: true)
+  // Die Ecken zwischen Displayführung und Längswand sind massiv, so bleibt kein schmaler Spalt und die Führung steht fester
+  sketch corner_fill_r_view on yz(18.25) { fill = polygon([[-46.2, 1.2], [-36.5, 1.2], [-36.5, 31.5], [-45, 31.5], [-46.2, 28]]) }
+  corner_fill_r = extrude(corner_fill_r_view, 4, both: true)
+  sketch corner_fill_l_view on yz(-18.25) { fill = polygon([[-46.2, 1.2], [-36.5, 1.2], [-36.5, 31.5], [-45, 31.5], [-46.2, 28]]) }
+  corner_fill_l = extrude(corner_fill_l_view, 4, both: true)
+  // Darüber geht auch die Längswand vorn bis unter den Deckelrand
+  sketch rib_fill_r_view on yz(19.6) { fill = polygon([[-46.2, 1.2], [-32.5, 1.2], [-32.5, 31.5], [-45, 31.5], [-46.2, 28]]) }
+  rib_fill_r = extrude(rib_fill_r_view, 1.3, both: true)
+  sketch rib_fill_l_view on yz(-19.6) { fill = polygon([[-46.2, 1.2], [-32.5, 1.2], [-32.5, 31.5], [-45, 31.5], [-46.2, 28]]) }
+  rib_fill_l = extrude(rib_fill_l_view, 1.3, both: true)
+  // Hinten ebenso: die Längswand geht bis unter den Deckelrand, die Servokabel laufen durch die Öffnungen in der Mitte
+  sketch rib_rear_r_view on yz(19.6) { fill = polygon([[46.2, 2], [32.5, 2], [32.5, 31.5], [45, 31.5], [46.2, 28]]) }
+  rib_rear_r = extrude(rib_rear_r_view, 1.3, both: true)
+  sketch rib_rear_l_view on yz(-19.6) { fill = polygon([[46.2, 2], [32.5, 2], [32.5, 31.5], [45, 31.5], [46.2, 28]]) }
+  rib_rear_l = extrude(rib_rear_l_view, 1.3, both: true)
+  // Eine glatte 45-Grad-Fase in jeder hinteren Ecke, statt der vorstehenden Stufe
+  sketch rear_corner_plan on xy(0) { fill = polygon([[19.2, 40.3], [13.5, 46], [19.2, 46]]) + polygon([[-19.2, 40.3], [-13.5, 46], [-19.2, 46]]) }
+  rear_corners = extrude(rear_corner_plan, 31)
+  // Schmale Hohlräume in den vier Außenecken sind geschlossen
+  sketch wedge_fill_plan on xy(27.4) { fill = polygon([[30.2, 42.5], [35.4, 41.4], [35.4, 43], [30.2, 43]]) + polygon([[30.2, -42.5], [35.4, -41.4], [35.4, -43], [30.2, -43]]) + polygon([[-30.2, 42.5], [-35.4, 41.4], [-35.4, 43], [-30.2, 43]]) + polygon([[-30.2, -42.5], [-35.4, -41.4], [-35.4, -43], [-30.2, -43]]) }
+  wedge_fill = extrude(wedge_fill_plan, 2.6)
+  // Fenster vor der Anzeige, ringsum 1 mm größer als die Öffnung der Blende. Darin sitzt ihr schwarzer Kragen
+  sketch eye_window_plan on xz(52) { window = rect(25.2, 14.2, center: [0, eye_z + 1], corner: 3) }
+  eye_window = cut(eye_window_plan, depth: 8)
+
+  // Liegendes Feld in jeder Taille, an beiden Enden halbrund. Es läuft über beide Knicke der Wand und nimmt ihr die Höhe
+  sketch belt_r_top on yz(35.3) { field = rect(16.0367, 9, center: [0, 13.1]) }
+  sketch belt_r_low on yz(34) { field = rect(16.311, 6.4, center: [0, 13.1]) }
+  belt_r = cut(loft: [belt_r_top, belt_r_low])
+  frame wing_ra_plane = place(origin: [35.2934, 7.9874, 0], z: [0.978, -0.2086, 0], x: [0.2086, 0.978, 0])
+  sketch wing_ra_top on wing_ra_plane { field = path([0.0216, 8.6], line([3.945, 8.6]), arc([3.945, 17.6], through: [8.445, 13.1]), line([0.0216, 17.6])) }
+  frame wing_ra_deep = place(origin: [34.022, 8.2586, 0], z: [0.978, -0.2086, 0], x: [0.2086, 0.978, 0])
+  sketch wing_ra_low on wing_ra_deep { field = path([-0.1155, 9.9], line([3.945, 9.9]), arc([3.945, 16.3], through: [7.145, 13.1]), line([-0.1155, 16.3])) }
+  wing_ra = cut(loft: [wing_ra_top, wing_ra_low])
+  frame wing_rb_plane = place(origin: [35.2934, -7.9874, 0], z: [0.978, 0.2086, 0], x: [0.2086, -0.978, 0])
+  sketch wing_rb_top on wing_rb_plane { field = path([0.0216, -8.6], line([3.945, -8.6]), arc([3.945, -17.6], through: [8.445, -13.1]), line([0.0216, -17.6])) }
+  frame wing_rb_deep = place(origin: [34.022, -8.2586, 0], z: [0.978, 0.2086, 0], x: [0.2086, -0.978, 0])
+  sketch wing_rb_low on wing_rb_deep { field = path([-0.1155, -9.9], line([3.945, -9.9]), arc([3.945, -16.3], through: [7.145, -13.1]), line([-0.1155, -16.3])) }
+  wing_rb = cut(loft: [wing_rb_top, wing_rb_low])
+  sketch belt_l_top on yz(-35.3) { field = rect(16.0367, 9, center: [0, 13.1]) }
+  sketch belt_l_low on yz(-34) { field = rect(16.311, 6.4, center: [0, 13.1]) }
+  belt_l = cut(loft: [belt_l_top, belt_l_low])
+  frame wing_la_plane = place(origin: [-35.2934, 7.9874, 0], z: [-0.978, -0.2086, 0], x: [-0.2086, 0.978, 0])
+  sketch wing_la_top on wing_la_plane { field = path([0.0216, -8.6], line([3.945, -8.6]), arc([3.945, -17.6], through: [8.445, -13.1]), line([0.0216, -17.6])) }
+  frame wing_la_deep = place(origin: [-34.022, 8.2586, 0], z: [-0.978, -0.2086, 0], x: [-0.2086, 0.978, 0])
+  sketch wing_la_low on wing_la_deep { field = path([-0.1155, -9.9], line([3.945, -9.9]), arc([3.945, -16.3], through: [7.145, -13.1]), line([-0.1155, -16.3])) }
+  wing_la = cut(loft: [wing_la_top, wing_la_low])
+  frame wing_lb_plane = place(origin: [-35.2934, -7.9874, 0], z: [-0.978, 0.2086, 0], x: [-0.2086, -0.978, 0])
+  sketch wing_lb_top on wing_lb_plane { field = path([0.0216, 8.6], line([3.945, 8.6]), arc([3.945, 17.6], through: [8.445, 13.1]), line([0.0216, 17.6])) }
+  frame wing_lb_deep = place(origin: [-34.022, -8.2586, 0], z: [-0.978, 0.2086, 0], x: [-0.2086, -0.978, 0])
+  sketch wing_lb_low on wing_lb_deep { field = path([-0.1155, 9.9], line([3.945, 9.9]), arc([3.945, 16.3], through: [7.145, 13.1]), line([-0.1155, 16.3])) }
+  wing_lb = cut(loft: [wing_lb_top, wing_lb_low])
+  // Darin der Kabeldurchlass für die Knieservos
+  sketch throat_plan on yz { port = rect(10, 4.4, center: [0, 13.1], corner: 1.6) }
+  side_throats = cut(throat_plan, both: true, depth: 90)
+  // Kanten am Feld und am Kabeldurchlass weich
+  belt_soft = fillet(edges(belt_r, block.sides) + edges(wing_ra, block.sides) + edges(wing_rb, block.sides) + edges(belt_l, block.sides) + edges(wing_la, block.sides) + edges(wing_lb, block.sides), 0.3)
+  port_soft = fillet(edges(side_throats, belt_r) + edges(side_throats, belt_l), 0.4)
+  // Vier Zapfen mit Einschmelzmuttern M2 tragen den Deckel. Vorn schließen sie bündig mit dem Schlitz der Kontaktbleche ab. Sie wachsen mit 45 Grad aus Rückwand und Stirnwand, so drucken sie ohne Stützen
+  param insert_d: length = 3 in 2.8..3.4 "Loch für die Einschmelzmutter M2, 0,2 mm kleiner als ihr Außendurchmesser"
+  param insert_h: length = 5.5 in 4.5..6.5 "Tiefe des Lochs"
+  sketch post_rear_view on yz(10.3) { post = polygon([[41.2, 23.6], [41.2, 17.2], [46.4, 12], [46.4, 23.6]]) }
+  post_rear_r = extrude(post_rear_view, 7.4, both: true)
+  sketch post_rear_view_l on yz(-10.3) { post = polygon([[41.2, 23.6], [41.2, 17.2], [46.4, 12], [46.4, 23.6]]) }
+  post_rear_l = extrude(post_rear_view_l, 7.4, both: true)
+  // Die senkrechten Kanten der hinteren Zapfen sind rund, daran scheuern keine Kabel
+  param post_r: length = 2 in 0.6..2.5 "Radius an den hinteren Zapfen"
+  post_rear_soft = fillet(edges(near: [6.6, 41.2, 20.4]) + edges(near: [14, 41.2, 20.4]) + edges(near: [-6.6, 41.2, 20.4]) + edges(near: [-14, 41.2, 20.4]), post_r)
+  sketch post_front_view on yz(13.3) { post = polygon([[-41.8, 23.6], [-41.8, 17.4], [-37.4, 13], [-37.4, 20.5], [-36.7, 20.5], [-36.7, 23.6]]) }
+  post_front_r = extrude(post_front_view, 6.6, both: true)
+  sketch post_front_view_l on yz(-13.3) { post = polygon([[-41.8, 23.6], [-41.8, 17.4], [-37.4, 13], [-37.4, 20.5], [-36.7, 20.5], [-36.7, 23.6]]) }
+  post_front_l = extrude(post_front_view_l, 6.6, both: true)
+
+  // Öffnung für den Deckel. Ihr Rand läuft wie der Displayrahmen und liegt 1 mm darunter.
+  // In der Taille bleibt ein breiter Rand stehen, er versteift die Taille und ist verdeckt
+  sketch hatch_plan on xy(40) { hatch = polygon([[30.4, 5.4], [24.5, 11.3], [24.5, 16.925], [19, 24.4487], [19, 25.2], [-19, 25.2], [-19, 24.4487], [-24.5, 16.925], [-24.5, 11.3], [-30.4, 5.4], [-30.4, -5.4], [-24.5, -11.3], [-24.5, -16.925], [-19, -24.4487], [-19, -25.2], [19, -25.2], [19, -24.4487], [24.5, -16.925], [24.5, -11.3], [30.4, -5.4]]) }
+  hatch = cut(hatch_plan, depth: 10.8)
+  // Die Fuge ist überall unter 45 Grad geneigt und läuft in einem großen Bogen in die Richtung der Außenkante
+  param seam_r: length = 30 in 10..40 "Radius am Knick der Deckelnaht"
+  sketch seam_front_low on xy(29.2) { gate = polygon([[16.4, -25.2], [16.4, -31], [22.5849, -60], [-22.5849, -60], [-16.4, -31], [-16.4, -25.2]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  sketch seam_front_high on xy(40) { gate = polygon([[27.2, -25.2], [27.2, -31], [33.3849, -60], [-33.3849, -60], [-27.2, -31], [-27.2, -25.2]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  seam_front = cut(loft: [seam_front_low, seam_front_high])
+  sketch seam_rear_low on xy(29.2) { gate = polygon([[16.4, 25.2], [16.4, 31], [22.5849, 60], [-22.5849, 60], [-16.4, 31], [-16.4, 25.2]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  sketch seam_rear_high on xy(40) { gate = polygon([[27.2, 25.2], [27.2, 31], [33.3849, 60], [-33.3849, 60], [-27.2, 31], [-27.2, 25.2]], corner: [0, seam_r, 0, 0, seam_r, 0]) }
+  seam_rear = cut(loft: [seam_rear_low, seam_rear_high])
+  // Vorn und hinten gleich: ein Trapez mit 45-Grad-Flanken und runden Ecken.
+  param hatch_r: length = 4.2 in 0.6..5 "Radius der unteren Ecken der Öffnung"
+  // Ab hier knickt die Naht ab und läuft parallel zur Außenkante des Rumpfs, vorn und hinten gleich
+  sketch gate_front on xz(31) { gate = polygon([[27.2, 40], [10.8, 23.6], [-10.8, 23.6], [-27.2, 40]], corner: [0, hatch_r, hatch_r, 0]) }
+  sketch gate_front_end on xz(60) { gate = polygon([[33.3849, 40], [16.9849, 23.6], [-16.9849, 23.6], [-33.3849, 40]], corner: [0, hatch_r, hatch_r, 0]) }
+  gate_front_cut = cut(loft: [gate_front, gate_front_end])
+  sketch gate_rear on xz(-31) { gate = polygon([[27.2, 40], [10.8, 23.6], [-10.8, 23.6], [-27.2, 40]], corner: [0, hatch_r, hatch_r, 0]) }
+  sketch gate_rear_end on xz(-60) { gate = polygon([[33.3849, 40], [16.9849, 23.6], [-16.9849, 23.6], [-33.3849, 40]], corner: [0, hatch_r, hatch_r, 0]) }
+  gate_rear_cut = cut(loft: [gate_rear, gate_rear_end])
+  // Löcher für die Einschmelzmuttern
+  sketch insert_plan on xy(23.6) { inserts = repeat(circle(d: insert_d), at: [[13.7, -39], [-13.7, -39], [10.2, 44], [-10.2, 44]]) }
+  insert_holes = cut(insert_plan, depth: insert_h)
+  // Schutzplatine hinter dem Akkufach: Sie wird schräg von oben eingefädelt, taucht mit dem BM-Ende tief in das eine Fenster (-X), schwenkt flach und rutscht dann in das andere. Darüber laufen die Wände durch. Davor bleiben 0,7 mm für Lötstellen und Isolierband
+  param bms_z: length = 8 in 6..16 "Unterkante der Platine, so tief wie die Schlitze der Kontaktbleche"
+  param bms_h: length = 10.0 in 8.5..12 "Höhe der Fenster, die Platine ist 8 mm hoch"
+  param bms_y: length = 38.7 in 38.5..39 "Rückseite der Platine"
+  sketch bms_way_plan on xy(bms_z + bms_h) { ways = rect(1.95, 1.7, center: [19.575, bms_y + 0.85]) + rect(4.3, 1.7, center: [-20.75, bms_y + 0.85]) }
+  bms_way = cut(bms_way_plan, depth: bms_h - 2.5)
+  // Unten werden die Fenster enger, so sitzt die Platine ohne Spiel, egal ob sie 0,8 oder 1 mm dick ist
+  sketch bms_low_right on xy(bms_z) { slot = rect(1.95, 0.7, center: [19.575, bms_y + 0.35]) }
+  sketch bms_high_right on xy(bms_z + 2.5) { slot = rect(1.95, 1.7, center: [19.575, bms_y + 0.85]) }
+  bms_seat_right = cut(loft: [bms_low_right, bms_high_right])
+  sketch bms_low_left on xy(bms_z) { slot = rect(4.3, 0.7, center: [-20.75, bms_y + 0.35]) }
+  sketch bms_high_left on xy(bms_z + 2.5) { slot = rect(4.3, 1.7, center: [-20.75, bms_y + 0.85]) }
+  bms_seat_left = cut(loft: [bms_low_left, bms_high_left])
+
+  // Hüftschrauben M3, die Mutter liegt innen dicht unter der Oberseite
+  sketch hip_plan on xy(20) { bores = repeat(circle(d: 3.3), at: mirrored([[31, 31]], across: both)) }
+  hip_bores = cut(hip_plan, both: true, depth: 30)
+  sketch hip_nut_plan on xy(30.8) { nuts = repeat(ngon(6, across: 5.7), at: mirrored([[31, 31]], across: both)) }
+  hip_nuts = cut(hip_nut_plan, depth: 5)
+  // Feine Rille, so liegt nur der Innenring des Kugellagers auf
+  sketch ring_plan on xy(33) { rings = repeat(circle(d: 10.4) - circle(d: 4.9), at: mirrored([[31, 31]], across: both)) }
+  bearing_rings = cut(ring_plan, depth: 1.5)
+
+  // Halterung für beide Wandler auf der Decke über den Zellen. Die Platinen kommen schräg unter die festen Haken auf der einen Seite und rasten auf der anderen an einem einzelnen Klips in der Mitte ein. Er greift nur knapp über den Rand, bei Bedarf hilft ein Tropfen Kleber
+  param clip_lift: length = 1 in 0.8..1.4 "Luft unter den Platinen"
+  param clip_t: length = 0.9 in 0.8..1.2 "Dicke der Klipse"
+  let clip_z = roof_z + roof_t
+  let clip_top = clip_z + 3.8
+  // Beide liegen längs hintereinander in der Mitte, der große hinten, der kleine vorn. Links und rechts bleibt Platz für die Kabel, die aus der Taille zum Controller gehen
+  sketch clip_foot_plan on xy(clip_z - 0.2) {
+    // Auflagen unter den Platinen
+    rests = rect(1.2, 20, center: [-8, 12]) + rect(1.2, 20, center: [8, 12]) + rect(1, 11, center: [-4.6, -13.95]) + rect(1, 11, center: [4.6, -13.95])
+  }
+  clip_rests = extrude(clip_foot_plan, clip_lift + 0.2)
+  // Niedrige Anschläge an den Enden, die Kabel gehen darüber weg
+  sketch clip_stop_plan on xy(clip_z - 0.2) { stops = rect(6, 1.4, center: [0, 27.2]) + rect(6, 1.4, center: [0, -4.4]) + rect(4, 1.4, center: [0, -23.5]) }
+  clip_stops = extrude(clip_stop_plan, clip_lift + 1.2)
+  // Je Platine ein Klips, mittig an der Längsseite
+  sketch clip_post_plan on xy(clip_z - 0.2) { posts = rect(clip_t, 6, center: [-9.2 - clip_t / 2, 11.4]) + rect(clip_t, 6, center: [-5.7 - clip_t / 2, -13.95]) }
+  clip_posts = extrude(clip_post_plan, 4)
+  // Rastnasen, unten mit 45 Grad, so passen Platinen von 1 bis 1,5 mm Dicke
+  sketch clip_nose_power_view on xz(-11.4) { nose = polygon([[-9.3, clip_z + 1.95], [-9.2, clip_z + 2.05], [-8.7, clip_z + 2.55], [-8.7, clip_z + 2.7], [-9.2, clip_top], [-9.3, clip_top]]) }
+  clip_nose_power = extrude(clip_nose_power_view, 6, both: true)
+  sketch clip_nose_buck_view on xz(13.95) { nose = polygon([[-5.8, clip_z + 1.95], [-5.7, clip_z + 2.05], [-5.2, clip_z + 2.55], [-5.2, clip_z + 2.7], [-5.7, clip_top], [-5.8, clip_top]]) }
+  clip_nose_buck = extrude(clip_nose_buck_view, 6, both: true)
+  // Kehle außen am Fuß der Klipse, dort biegen sie sich beim Einrasten
+  param clip_foot_r: length = 0.6 in 0.3..1 "Radius außen am Fuß der Klipse"
+  let foot_power_x = -9.2 - clip_t
+  let foot_buck_x = -5.7 - clip_t
+  sketch clip_foot_power_view on xz(-11.4) { fill = path([foot_power_x - clip_foot_r, clip_z], arc([foot_power_x, clip_z + clip_foot_r], through: [foot_power_x - 0.29289 * clip_foot_r, clip_z + 0.29289 * clip_foot_r]), line([foot_power_x + 0.3, clip_z + clip_foot_r]), line([foot_power_x + 0.3, clip_z - 0.2]), line([foot_power_x - clip_foot_r, clip_z - 0.2]), line([foot_power_x - clip_foot_r, clip_z])) }
+  clip_foot_power = extrude(clip_foot_power_view, 6, both: true)
+  sketch clip_foot_buck_view on xz(13.95) { fill = path([foot_buck_x - clip_foot_r, clip_z], arc([foot_buck_x, clip_z + clip_foot_r], through: [foot_buck_x - 0.29289 * clip_foot_r, clip_z + 0.29289 * clip_foot_r]), line([foot_buck_x + 0.3, clip_z + clip_foot_r]), line([foot_buck_x + 0.3, clip_z - 0.2]), line([foot_buck_x - clip_foot_r, clip_z - 0.2]), line([foot_buck_x - clip_foot_r, clip_z])) }
+  clip_foot_buck = extrude(clip_foot_buck_view, 6, both: true)
+  // Feste Haken auf der anderen Seite
+  sketch clip_hook_a_view on xz(-4) { hook = polygon([[10.8, clip_z - 0.2], [9.2, clip_z - 0.2], [9.2, clip_z + 2.05], [8.6, clip_z + 2.65], [8.6, clip_z + 2.8], [9.2, clip_z + 3.4], [9.8, clip_z + 3.8], [10.8, clip_z + 3.8]]) }
+  clip_hook_a = extrude(clip_hook_a_view, 4, both: true)
+  sketch clip_hook_b_view on xz(-24) { hook = polygon([[10.8, clip_z - 0.2], [9.2, clip_z - 0.2], [9.2, clip_z + 2.05], [8.6, clip_z + 2.65], [8.6, clip_z + 2.8], [9.2, clip_z + 3.4], [9.8, clip_z + 3.8], [10.8, clip_z + 3.8]]) }
+  clip_hook_b = extrude(clip_hook_b_view, 4, both: true)
+  sketch clip_hook_c_view on xz(8) { hook = polygon([[7.3, clip_z - 0.2], [5.7, clip_z - 0.2], [5.7, clip_z + 2.05], [5.1, clip_z + 2.65], [5.1, clip_z + 2.8], [5.7, clip_z + 3.4], [6.3, clip_z + 3.8], [7.3, clip_z + 3.8]]) }
+  clip_hook_c = extrude(clip_hook_c_view, 4, both: true)
+  sketch clip_hook_d_view on xz(20) { hook = polygon([[7.3, clip_z - 0.2], [5.7, clip_z - 0.2], [5.7, clip_z + 2.05], [5.1, clip_z + 2.65], [5.1, clip_z + 2.8], [5.7, clip_z + 3.4], [6.3, clip_z + 3.8], [7.3, clip_z + 3.8]]) }
+  clip_hook_d = extrude(clip_hook_d_view, 4, both: true)
+  // Vorderkanten an Rastnasen und Haken weich, so gleiten die Platinen leichter hinein
+  param clip_tip_r: length = 0.3 in 0.1..0.3 "Radius an den Spitzen von Klipsen und Haken"
+  clip_tip_soft = fillet(edges(near: [-8.7, 11.4, clip_z + 2.7]) + edges(near: [-5.2, -13.95, clip_z + 2.7]) + edges(near: [8.6, 4, clip_z + 2.8]) + edges(near: [5.1, -8, clip_z + 2.8]), clip_tip_r)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Auf dem Bauch drucken, so bleiben die Schlitze der Kontaktbleche und die Auflagen des Deckels frei von Stützen
+  frame print_bed = place(origin: [0, 0, -belly], z: [0, 0, -1])
+  // Zwei Zellen, eine zeigt mit Plus nach vorn, die andere nach hinten
+  frame cell_r = place(origin: [9.4, 0, 8.4], z: [0, -1, 0], x: [1, 0, 0])
+  frame cell_l = place(origin: [-9.4, 0, 8.4], z: [0, 1, 0], x: [1, 0, 0])
+  frame power = place(origin: [0, 11.4, roof_z + roof_t + clip_lift], z: [0, 0, 1], x: [0, -1, 0])
+  frame buck = place(origin: [0, -13.95, roof_z + roof_t + clip_lift], z: [0, 0, 1], x: [0, 1, 0])
+  frame insert_fr = place(origin: [13.7, -39, 23.6], z: [0, 0, 1], x: [1, 0, 0])
+  frame insert_fl = place(origin: [-13.7, -39, 23.6], z: [0, 0, 1], x: [1, 0, 0])
+  frame insert_rr = place(origin: [10.2, 44, 23.6], z: [0, 0, 1], x: [1, 0, 0])
+  frame insert_rl = place(origin: [-10.2, 44, 23.6], z: [0, 0, 1], x: [1, 0, 0])
+  frame door_seat = place(origin: [0, 0, -belly], z: [0, 0, -1], x: [1, 0, 0])
+  frame door_screw_r = place(origin: [23.8, 0, -belly - 2.04], z: [0, 0, -1], x: [1, 0, 0])
+  frame door_screw_l = place(origin: [-23.8, 0, -belly - 2.04], z: [0, 0, -1], x: [1, 0, 0])
+  frame door_nut_r = place(origin: [23.8, 0, 4.2], z: [0, 0, 1], x: [1, 0, 0])
+  frame door_nut_l = place(origin: [-23.8, 0, 4.2], z: [0, 0, 1], x: [1, 0, 0])
+  frame bms = place(origin: [0, bms_y, bms_z + 0.3], z: [0, 1, 0], x: [-1, 0, 0])
+  frame contact_plus = place(origin: [9.6, -35, 17.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame contact_minus = place(origin: [-9.6, -35, 17.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame contact_bridge = place(origin: [0, 35, 17.5], z: [0, 0, 1], x: [-1, 0, 0])
+  // Hier sitzt der Deckel, seine Oberseite ist bei 33 gezeichnet
+  frame lid_seat = place(origin: [0, 0, -1.2], z: [0, 0, 1], x: [1, 0, 0])
+  // Bodenhöhe unter den Füßen
+  frame ground = place(origin: [0, 0, stand], z: [0, 0, 1], x: [1, 0, 0])
+  // Hüftachsen im Quadrat 62 x 62 mm, x zeigt nach außen
+  frame hip_fl = place(origin: [-31, -31, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame servo_fl = place(origin: [-31, -31, shelf_z], z: [0, 0, -1], x: [-0.207912, -0.978148, 0])
+  frame hip_fr = place(origin: [31, -31, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame servo_fr = place(origin: [31, -31, shelf_z], z: [0, 0, -1], x: [0.207912, -0.978148, 0])
+  frame hip_rl = place(origin: [-31, 31, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame servo_rl = place(origin: [-31, 31, shelf_z], z: [0, 0, -1], x: [-0.207912, 0.978148, 0])
+  frame hip_rr = place(origin: [31, 31, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame servo_rr = place(origin: [31, 31, shelf_z], z: [0, 0, -1], x: [0.207912, 0.978148, 0])
+  // Das OLED-Modul steht auf dem Kopf, so sitzen Augen und Blende tiefer
+  frame eyes_seat = place(origin: [0, -46.1, eye_foot_z + 27.8], z: [0, -1, 0], x: [-1, 0, 0])
+  frame visor_front_seat = place(origin: [0, inset - 50.4, eye_z], z: [0, -1, 0], x: [1, 0, 0])
+  frame visor_rear_seat = place(origin: [0, 50.4 - inset, eye_z], z: [0, 1, 0], x: [-1, 0, 0])
+  frame nut_fl = place(origin: [-31, -31, 30.8], z: [0, 0, -1], x: [1, 0, 0])
+  frame nut_fr = place(origin: [31, -31, 30.8], z: [0, 0, -1], x: [1, 0, 0])
+  frame nut_rl = place(origin: [-31, 31, 30.8], z: [0, 0, -1], x: [1, 0, 0])
+  frame nut_rr = place(origin: [31, 31, 30.8], z: [0, 0, -1], x: [1, 0, 0])
+}

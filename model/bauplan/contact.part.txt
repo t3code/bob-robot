@@ -1,0 +1,18 @@
+partdown 2
+part "Kontaktblech" {
+  material "copper"
+  color "#c9803f"
+  made by "von Hand geschnitten und gebogen"
+  // Aus 0,3 mm Blech geschnitten und gebogen. Der kurze Teil steckt im Schlitz hinter der Stirnwand, oben knickt das Blech um und hängt als Feder vor der Zelle. Der Knick auf halber Höhe drückt auf den Pol
+  param wide: length = 10 in 9..30 "Breite, 29,2 für die Brücke"
+  // Nullpunkt: Batterieseite der Innenwand, Grund der Kerbe. Gezeichnet mit eingelegter Zelle
+  sketch side_view on yz { outline = polygon([[-1.600, 0.300], [0.300, 0.300], [0.300, -1.180], [2.405, -9.099], [0.345, -17.237], [0.055, -17.163], [2.095, -9.101], [0.000, -1.220], [0.000, 0.000], [-1.300, 0.000], [-1.300, -9.200], [-1.600, -9.200]]) }
+  strip = extrude(side_view, wide, both: true)
+  // Die Brücke ist ein U: der Steg steckt im Schlitz, zwei Fahnen ragen ins Akkufach
+  param split: count = 0 in 0..1 "1 für die Brücke"
+  sketch split_plan on xy(1) { away = rect(9.2, 4.6, center: [[wide / 2 + 4.6, 1.02], [0, 1.02]][split]) }
+  split_cut = cut(split_plan, depth: 20)
+  sketch web_plan on xz { away = rect(9.2, 1.4, center: [[wide / 2 + 4.6, 0], [0, 0]][split]) }
+  web_top = cut(web_plan, both: true, depth: 8)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

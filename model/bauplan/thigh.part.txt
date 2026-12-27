@@ -1,0 +1,72 @@
+partdown 2
+part "Beingabel" {
+  material "PLA"
+  color "#33383d"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  // Nullpunkt: Knieachse, x zeigt zum Fuß
+  param side: count = 1 in -1..1 "Ausführung, 1 oder -1"
+  // Ein Radius für alle Außenkanten, bei allen Teilen gleich
+  param edge_r: length = 0.6 in 0.4..1 "Kantenradius"
+  // Quermaß ab der Rückseite des Bügels, die Hüftachse liegt bei 9. Seite 1 und -1 sind Spiegelbilder
+  let yb = formula(q, is: side * (9 - q))
+
+  let reach = 48
+  // Seitenansicht: am Fuß rund, am Knie drei Flächen, oben und unten mit 1,5 mm und am Ende mit 2,5 mm runden Ecken. Die kurzen Flanken stehen 60 Grad zur Auflage, so gibt es beim Drucken kaum flachen Überhang
+  sketch side_view on xz(-yb(16.55)) { outline = path([reach + 0.3719, -5.0864], arc([reach + 0.3719, 5.0864], through: [reach + 5.1, 0]), line([-3.5718, 8.8841]), arc([-4.9153, 8.2407], through: [-4.3291, 8.7409]), line([-7.1569, 4.9958]), arc([-7.6000, 3.5748], through: [-7.4867, 4.3190]), line([-7.6000, -3.5748]), arc([-7.1569, -4.9958], through: [-7.4867, -4.3190]), line([-4.9153, -8.2407]), arc([-3.5718, -8.8841], through: [-4.3291, -8.7409])) }
+  block = extrude(side_view, 43.7, both: true)
+  // Draufsicht: zwei Arme mit schrägen Schultern
+  // Die Schlitze sind 10,6 mm breit, je Seite bleiben 0,1 mm Luft
+  param width: length = 10.4 in 10..10.5 "Breite unten im Fuß"
+  sketch plan on xy { outline = polygon([[-12, yb(-4.5)], [20.2, yb(-4.5)], [39.326, yb(15.4 - width / 2)], [56, yb(15.4 - width / 2)], [56, yb(15.4 + width / 2)], [39.326, yb(15.4 + width / 2)], [19, yb(38.4)], [-12, yb(38.4)]], corner: [0, 6, 3, 0, 0, 3, 5, 0]) }
+  shoulders = cut(plan, outside: true)
+  sketch inside_plan on xy { inside = polygon([[-12, yb(-1.3)], [19.137, yb(-1.3)], [32.826, yb(9.4)], [32.826, yb(21.4)], [17.03, yb(33.6)], [-12, yb(33.6)]], corner: [0, 3, 4, 4, 3, 0]) }
+  opening = cut(inside_plan)
+  // Kanten außen weich
+  soft_edges = fillet(edges(shoulders, block.sides), edge_r)
+  // Bohrung im Fuß
+  // Schrauben gemessen 2,91 mm. Knapp 0,2 mm Luft, damit es nicht klappert und sich noch dreht
+  param pivot_d: length = 3.1 in 3..3.4 "Bohrung für die M3-Schrauben"
+  sketch ankle_bore_plan on xz(-yb(12.5)) { bore = circle(d: pivot_d, center: [reach, 0]) }
+  ankle_bore = cut(ankle_bore_plan, both: true, depth: 35)
+  // Kugellager F693ZZ auf der Rückseite, der Flansch liegt außen in seiner Senkung
+  param bearing_d: length = 8.1 in 8..8.3 "Bohrung für das Kugellager, es soll sich stramm eindrücken lassen"
+  sketch bearing_bore_plan on xz(-yb(-4)) { bore = circle(d: bearing_d) }
+  bearing_bore = cut(bearing_bore_plan, both: true, depth: 12)
+  sketch bearing_flange_plan on xz(-yb(-6.85)) { flange = circle(d: 9.8) }
+  bearing_flange = cut(bearing_flange_plan, both: true, depth: 7.5)
+  // Servohebel außen, die Welle sitzt in einem geschlossenen runden Auge
+  // Der Servohebel ist 21,7 mm lang, an der Welle 6,7 mm und an der Spitze etwa 3,7 mm breit. Er soll sich stramm eindrücken lassen
+  param horn_fit: length = 0.55 in 0..1.2 "Luft um den Servohebel, beide Seiten zusammen"
+  sketch horn_bed_plan on xz(-yb(40.3)) { horn = slot(from: [0, 0], to: [16.5, 0], width: 6.7 + horn_fit, end_width: 3.7 + horn_fit) }
+  horn_bed = cut(horn_bed_plan, both: true, depth: 9.4)
+  // Der Rand der Tasche ist schräg, so druckt die obere Flanke ohne Stützen sauber und der Hebel findet leichter hinein
+  sketch rim_out on xz(-yb(38.41)) { rim = slot(from: [0, 0], to: [16.5, 0], width: 8.3 + horn_fit, end_width: 5.3 + horn_fit) }
+  sketch rim_in on xz(-yb(37.61)) { rim = slot(from: [0, 0], to: [16.5, 0], width: 6.7 + horn_fit, end_width: 3.7 + horn_fit) }
+  horn_rim = cut(loft: [rim_out, rim_in])
+  sketch keyhole_plan on xz(-yb(35)) { hub = circle(d: 6.7 + horn_fit)
+  }
+  keyhole = cut(keyhole_plan, both: true, depth: 10)
+
+  // Trichter innen am Auge, so findet die Servowelle beim Kippen hinein
+  sketch lead_out on xz(-yb(33.59)) { mouth = circle(d: 11.6) }
+  sketch lead_in on xz(-yb(35)) { mouth = circle(d: 6.7 + horn_fit) }
+  lead = cut(loft: [lead_out, lead_in])
+  // Innenkanten der Gabel leicht gebrochen, oben und unten gleich
+  param inner_r: length = 0.3 in 0.1..0.6 "Radius an den Innenkanten der Gabel"
+  inner_soft = fillet(edges(opening, block), inner_r)
+
+  // Einführnut innen vom Ende bis zum Auge: so lässt sich die Gabel bei eingebautem Knieservo gerade aufschieben, die Welle gleitet hindurch
+  param way_h: length = 2.4 in 2.1..2.6 "Tiefe der Einführnut für die Servowelle"
+  sketch way_plan on xz(-yb(33.6 + way_h / 2 - 0.3)) { way = rect(10, 5.4, center: [-5, 0]) }
+  shaft_way = cut(way_plan, both: true, depth: way_h + 0.6)
+  // Kleine Kehle am Nutgrund. Sie endet neben der Welle (Radius 2,3 mm), so bleibt der Weg zum Aufschieben frei
+  param way_r: length = 0.4 in 0.1..0.4 "Radius der Kehle in der Einführnut"
+  way_soft = fillet(edges(near: [-5.01, yb(33.6 + way_h), -2.7]) + edges(near: [-5.01, yb(33.6 + way_h), 2.7]), way_r)
+
+  frame knee = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame ankle = place(origin: [reach, yb(15.4), 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame knee_bearing = place(origin: [0, yb(0), 0], z: [0, side, 0], x: [1, 0, 0])
+  frame knee_horn = place(origin: [0, yb(35.6), 0], z: [0, -side, 0], x: [1, 0, 0])
+  frame print_bed = place(origin: [0.6271, 0, -8.5771], z: [0.072917, 0, -0.997338])
+}

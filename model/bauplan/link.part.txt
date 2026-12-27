@@ -1,0 +1,49 @@
+partdown 2
+part "Strebe" {
+  material "PLA"
+  color "#e5822b"
+  made by print(walls: 2, infill: 10)
+  or made by print(process: "SLS"), material "PA12"
+  // Parallel zur Beingabel, gleiche Länge zwischen den Bohrungen. Runde Enden, dazwischen gerade Stücke
+  param edge_r: length = 0.6 in 0.4..1 "Kantenradius"
+  let reach = 48
+  sketch side_view on xz {
+    bow = stroke([[0, 0], [12, 5], [36, 5], [reach, 0]], width: 7)
+    bow_soft = round(bow, 3)
+    upper_end = circle(d: 8)
+    lower_end = circle(d: 8, center: [reach, 0])
+    outline = bow_soft + upper_end + lower_end
+  }
+  // Die Schlitze sind 10,6 mm breit, je Seite bleiben 0,1 mm Luft
+  param width: length = 10.4 in 10..10.5 "Breite im Schlitz"
+  bar = extrude(side_view, width, both: true)
+  // Kanten weich
+  soft_edges = fillet(edges(bar.front + bar.back), edge_r)
+  // Je Seite zwei Taschen, eine kurze oben und eine lange auf dem geraden Stück. Sie sind so schmal, dass sie liegend ohne Stützen drucken
+  param pocket_w: length = 3.1 in 2..4 "Breite der Taschen"
+  param pocket_h: length = 1.3 in 0.6..2 "Tiefe der Taschen"
+  param pocket_r: length = 0.3 in 0.1..0.5 "Radius am Rand der Taschen"
+  sketch pocket_front_view on xz(width / 2) {
+    short_one = slot(from: [6.7, 2.79], to: [9.4, 3.917], width: pocket_w)
+    long_one = slot(from: [15, 5], to: [33.8, 5], width: pocket_w)
+    shape = short_one + long_one
+  }
+  pocket_front = cut(pocket_front_view, both: true, depth: 2 * pocket_h)
+  sketch pocket_back_view on xz(-width / 2) {
+    short_one = slot(from: [6.7, 2.79], to: [9.4, 3.917], width: pocket_w)
+    long_one = slot(from: [15, 5], to: [33.8, 5], width: pocket_w)
+    shape = short_one + long_one
+  }
+  pocket_back = cut(pocket_back_view, both: true, depth: 2 * pocket_h)
+  pocket_soft = fillet(edges(pocket_front, bar) + edges(pocket_back, bar), pocket_r)
+  // Schrauben gemessen 2,91 mm. Knapp 0,2 mm Luft, damit es nicht klappert und sich noch dreht
+  param pivot_d: length = 3.1 in 3..3.4 "Bohrung für die M3-Schrauben"
+  sketch bores_view on xz {
+    upper_bore = circle(d: pivot_d)
+    lower_bore = circle(d: pivot_d, center: [reach, 0])
+  }
+  bores = cut(bores_view)
+  frame upper = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame lower = place(origin: [reach, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame print_bed = place(origin: [20, width / 2, 4], z: [0, 1, 0])
+}

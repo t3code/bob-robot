@@ -33,7 +33,7 @@ constexpr int kMarginPx = tokens::kDisplaySafeInsetPx, kContentPx = kWidthPx - 2
 constexpr int kPagesTopPx = 48, kPagesHeightPx = 318, kPageCount = 5;
 constexpr int kWireHeightPx = 180;
 constexpr int kStopWidthPx = kContentPx, kStopHeightPx = 58;
-constexpr float kFullSpeedMmS = 55;  // nur für das laufende Bodenraster
+constexpr float kFullSpeedMmS = 61;  // nur für das laufende Bodenraster
 
 constexpr const char* kPageTitles[kPageCount] = {"BOB-01", "TELEMETRIE", "AKTION", "VERBINDEN", "SYSTEM"};
 constexpr const char* kActionIds[] = {"wave", "hula", "dance", "joy", "paw", "bow"};

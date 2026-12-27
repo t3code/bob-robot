@@ -25,6 +25,7 @@ void requestScan();  // Fehlersuche: Adressen auf der Konsole ausgeben, nur in R
 // Augen von außen, aus jedem Task.
 void chooseExpression(int index);                       // bleibt, -1 = selbst entscheiden
 void flashExpression(eyes::Expression e, uint32_t ms);  // nur kurz
+void setEyeRaise(int px);                               // Augenhöhe im Fenster, 0 = Displaymitte
 void look(float x, float y);                            // Blick lenken, gilt eine Sekunde
 
 }  // namespace i2c_task

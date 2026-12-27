@@ -1,4 +1,4 @@
-"""Referenz fuer Kinematik, Gang und Koerperbewegung des BOB-Laufroboters.
+"""Referenz fuer Kinematik, Gang und Koerperbewegung des BOB.
 
 Reine Funktionen ohne Hardware. Die Firmware portiert genau diese Rechnung nach C++,
 `pio test -e native` vergleicht gegen sim/reference_vectors.json (erzeugt mit make_vectors.py).
@@ -12,11 +12,11 @@ from math import sin, cos, asin, atan2, radians, degrees, hypot, pi
 LEGS = ("LF", "RF", "LR", "RR")
 FRONT = {"LF": 1, "RF": 1, "LR": -1, "RR": -1}   # +1 vorn
 LEFT = {"LF": 1, "RF": -1, "LR": 1, "RR": -1}    # +1 links
-HIP_XY, KNEE_R, THIGH, TOE_R, TOE_T = 26.0, 24.0, 43.174, 6.46, 6.4
+HIP_XY, KNEE_R, THIGH, TOE_R, TOE_T = 31.0, 24.0, 48.0, 6.46, 6.4
 KNEE_TO_BELLY, KNEE_TO_LOWEST, ANKLE_H = 9.8, 14.8, 17.0
 HIP_MIN, HIP_MAX, LIFT_MIN, LIFT_MAX = -12.0, 36.0, -2.0, 65.0
 PAIR_IN_MAX = 30.0        # vorn + hinten derselben Seite zusammen hoechstens so weit nach innen
-STAND, REST, HIP_CENTER, STROKE, SWING_LIFT, PERIOD = 40.0, 2.0, 12.0, 24.0, 24.0, 0.8
+STAND, REST, HIP_CENTER, STROKE, FOOT_RAISE, PERIOD = 40.0, 2.0, 12.0, 24.0, 7.0, 0.9   # FOOT_RAISE: mm, mehr hebt hoeher, wackelt aber staerker
 
 
 def clamp(v, a, b):
@@ -79,6 +79,7 @@ def _smooth(u):
 
 def gait(t, v=1.0, w=0.0, height=STAND, period=PERIOD, stroke=STROKE):
     """v: vor/zurueck -1..1, w: drehen -1..1 (> 0 nach links). Rueckgabe {bein: (hip_out, lift)}"""
+    swing = lift_for_drop(THIGH * sin(radians(height)) - FOOT_RAISE)   # Knie sinkt relativ, der Fuss hebt um FOOT_RAISE
     p = {}
     for k in LEGS:
         amp = clamp(v - LEFT[k] * w, -1, 1) * stroke
@@ -91,7 +92,7 @@ def gait(t, v=1.0, w=0.0, height=STAND, period=PERIOD, stroke=STROKE):
             pos = 1 - 2 * _smooth((ph - 0.35) / 0.65)
             up = 0.0
         moving = clamp(abs(amp) / 4.0, 0, 1)            # im Stand nicht trampeln
-        p[k] = (HIP_CENTER + FRONT[k] * amp * pos, height - (height - SWING_LIFT) * up * moving)
+        p[k] = (HIP_CENTER + FRONT[k] * amp * pos, height - (height - swing) * up * moving)
     return limit(p)
 
 

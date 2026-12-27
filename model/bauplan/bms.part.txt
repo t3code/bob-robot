@@ -1,0 +1,20 @@
+partdown 2
+part "Schutzplatine HX-2S-A10" {
+  material "FR4"
+  color "#24457a"
+  mass 1.5 g
+  bought
+  designation "HX-2S-A10, 2S, 8 A, 40,8 x 8 x 2,1 mm"
+  // rough: Außenmaße laut Anzeige, Lage der Bauteile nach dem Foto geschätzt, Platinendicke noch nachmessen
+  sketch board_plan on xy { board = rect(40.8, 8, center: [0, 4]) }
+  board = extrude(board_plan, 0.8)
+  // Vier Leistungstransistoren und der Schutzbaustein
+  sketch chip_plan on xy(0.7) { chips = rect(6, 3.1, center: [-11.6, 2.3]) + rect(6, 3.1, center: [-11.6, 5.7]) + rect(6, 3.1, center: [-3.6, 2.3]) + rect(6, 3.1, center: [-3.6, 5.7]) + rect(3.4, 3, center: [3.4, 5.8]) }
+  chips = extrude(chip_plan, 1.4)
+  color chips "#1b1c1f"
+  // Lötflächen: B+ und B- an einem Ende, BM am anderen, P+ und P- davor
+  sketch pad_plan on xy(0.75) { pads = rect(4.4, 3.3, center: [-17.8, 2.1]) + rect(4.4, 3.3, center: [-17.8, 5.9]) + rect(3.4, 4, center: [18.4, 4]) + rect(4.4, 3, center: [12.6, 2.1]) + rect(4.4, 3, center: [12.6, 5.9]) }
+  pads = extrude(pad_plan, 0.1)
+  color pads "#c9ccd0"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

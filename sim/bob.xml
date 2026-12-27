@@ -20,48 +20,48 @@
 <geom name="floor" type="plane" size="2 2 .1" contype="0" conaffinity="1" rgba=".2 .22 .24 1" friction=".8 .005 .0001"/>
 <body name="base" pos="0 0 0.0365">
 <freejoint name="root"/>
-<inertial pos="0.000577881 -1.67731e-06 0.0156849" mass="0.21390" fullinertia="8.54191e-05 0.000129786 0.000172968 -4.50272e-09 -3.16794e-07 4.82844e-09"/>
+<inertial pos="0.000612222 0.000270167 0.0135164" mass="0.26090" fullinertia="0.000148725 0.000157638 0.000254065 5.99378e-08 -8.02253e-08 6.1057e-07"/>
 <geom class="vis" mesh="base"/>
-<geom class="col" name="col_base" type="box" size=".0454 .036 .0134" pos="0 0 .0124"/>
+<geom class="col" name="col_base" type="box" size=".0504 .0413 .0164" pos="0 0 .0154"/>
 <site name="imu" pos="0 0 .029"/>
-<body name="hip_LF" pos="0.026 0.026 0" euler="0 0 90">
+<body name="hip_LF" pos="0.031 0.031 0" euler="0 0 90">
 <joint name="hip_LF" axis="0 0 -1" range="-18 60"/>
-<inertial pos="0.0227745 -0.00591013 0.0148764" mass="0.02930" fullinertia="6.46527e-06 6.16138e-06 3.72676e-06 2.57637e-07 -2.52667e-07 -1.40143e-07"/>
+<inertial pos="0.0232265 -0.00654835 0.0149701" mass="0.02740" fullinertia="5.89469e-06 5.35728e-06 3.41809e-06 1.61489e-07 -2.42581e-07 -1.8543e-07"/>
 <geom class="vis" mesh="hip_A"/>
 <geom class="col" name="col_arm_LF" type="box" size=".02 .007 .001" pos=".016 0 -.005"/>
-<body name="link_LF" pos=".036 -0.00640 .0318"><joint name="link_LF" axis="0 1 0" range="-15 75"/><inertial pos="0.0215868 8.66844e-10 0.00327857" mass="0.00350" fullinertia="5.82477e-08 7.32914e-07 7.32434e-07 6.33315e-15 9.8587e-12 -1.03877e-14"/><geom class="vis" mesh="link_A" rgba=".9 .51 .17 1"/></body>
-<body name="thigh_LF" pos=".024 0 .0088"><joint name="lift_LF" axis="0 1 0" range="-12 70"/><inertial pos="0.0220006 -0.00774285 -8.46169e-10" mass="0.00740" fullinertia="1.52197e-06 1.64083e-06 2.91595e-06 -1.18623e-07 2.3842e-14 -1.10092e-13"/><geom class="vis" mesh="thigh_A" rgba=".2 .22 .24 1"/>
-<body name="foot_LF" pos="0.043174 -0.00640 0"><joint name="foot_LF" axis="0 1 0" range="-75 15"/><inertial pos="0.0100443 5.89625e-09 0.0023429" mass="0.01090" fullinertia="2.33383e-06 2.42479e-06 7.58868e-07 -5.77715e-13 -3.81228e-07 -8.58337e-13"/><geom class="vis" mesh="foot_A"/><geom class="col" name="sole_LF" type="box" size=".0071 .0083 .0011" pos=".00646 0 -.0159"/><geom name="shin_LF" type="box" size=".0118 .0083 .024" pos=".008 0 .009" contype="2" conaffinity="2" group="3"/><site name="toe_LF" pos=".00646 0 -.017"/></body>
+<body name="link_LF" pos=".036 -0.00640 .0318"><joint name="link_LF" axis="0 1 0" range="-15 75"/><inertial pos="0.0241656 1.58264e-09 0.00323963" mass="0.00350" fullinertia="5.87882e-08 9.19282e-07 9.18219e-07 1.95987e-14 6.44967e-11 -1.19957e-14"/><geom class="vis" mesh="link_A" rgba=".9 .51 .17 1"/></body>
+<body name="thigh_LF" pos=".024 0 .0088"><joint name="lift_LF" axis="0 1 0" range="-12 70"/><inertial pos="0.0239042 -0.00856851 -5.64434e-09" mass="0.00800" fullinertia="1.73815e-06 2.1984e-06 3.65486e-06 -2.05021e-07 7.29849e-13 -1.98076e-13"/><geom class="vis" mesh="thigh_A" rgba=".2 .22 .24 1"/>
+<body name="foot_LF" pos="0.048000 -0.00640 0"><joint name="foot_LF" axis="0 1 0" range="-75 15"/><inertial pos="0.0100768 -5.04657e-09 0.00236017" mass="0.00780" fullinertia="1.77703e-06 1.83209e-06 5.49837e-07 -2.31154e-13 -2.70416e-07 5.35974e-13"/><geom class="vis" mesh="foot_A"/><geom class="col" name="sole_LF" type="box" size=".0071 .0083 .0011" pos=".00646 0 -.0159"/><geom name="shin_LF" type="box" size=".0118 .0083 .024" pos=".008 0 .009" contype="2" conaffinity="2" group="3"/><site name="toe_LF" pos=".00646 0 -.017"/></body>
 </body>
 </body>
-<body name="hip_LR" pos="-0.026 0.026 0" euler="0 0 90">
+<body name="hip_LR" pos="-0.031 0.031 0" euler="0 0 90">
 <joint name="hip_LR" axis="0 0 1" range="-18 60"/>
-<inertial pos="0.0227745 0.00591013 0.0148765" mass="0.02930" fullinertia="6.46526e-06 6.16138e-06 3.72677e-06 -2.57636e-07 -2.52662e-07 1.40144e-07"/>
+<inertial pos="0.0232265 0.00654835 0.0149702" mass="0.02740" fullinertia="5.89468e-06 5.35728e-06 3.4181e-06 -1.61488e-07 -2.42582e-07 1.85429e-07"/>
 <geom class="vis" mesh="hip_B"/>
 <geom class="col" name="col_arm_LR" type="box" size=".02 .007 .001" pos=".016 0 -.005"/>
-<body name="link_LR" pos=".036 0.00640 .0318"><joint name="link_LR" axis="0 1 0" range="-15 75"/><inertial pos="0.0215868 8.66844e-10 0.00327857" mass="0.00350" fullinertia="5.82477e-08 7.32914e-07 7.32434e-07 6.33315e-15 9.8587e-12 -1.03877e-14"/><geom class="vis" mesh="link_B" rgba=".9 .51 .17 1"/></body>
-<body name="thigh_LR" pos=".024 0 .0088"><joint name="lift_LR" axis="0 1 0" range="-12 70"/><inertial pos="0.0220006 0.00774285 1.78805e-09" mass="0.00740" fullinertia="1.52197e-06 1.64083e-06 2.91595e-06 1.18623e-07 8.76358e-14 -2.49985e-13"/><geom class="vis" mesh="thigh_B" rgba=".2 .22 .24 1"/>
-<body name="foot_LR" pos="0.043174 0.00640 0"><joint name="foot_LR" axis="0 1 0" range="-75 15"/><inertial pos="0.0100443 5.89625e-09 0.0023429" mass="0.01090" fullinertia="2.33383e-06 2.42479e-06 7.58868e-07 -5.77715e-13 -3.81228e-07 -8.58337e-13"/><geom class="vis" mesh="foot_B"/><geom class="col" name="sole_LR" type="box" size=".0071 .0083 .0011" pos=".00646 0 -.0159"/><geom name="shin_LR" type="box" size=".0118 .0083 .024" pos=".008 0 .009" contype="2" conaffinity="2" group="3"/><site name="toe_LR" pos=".00646 0 -.017"/></body>
+<body name="link_LR" pos=".036 0.00640 .0318"><joint name="link_LR" axis="0 1 0" range="-15 75"/><inertial pos="0.0241656 1.58264e-09 0.00323963" mass="0.00350" fullinertia="5.87882e-08 9.19282e-07 9.18219e-07 1.95987e-14 6.44967e-11 -1.19957e-14"/><geom class="vis" mesh="link_B" rgba=".9 .51 .17 1"/></body>
+<body name="thigh_LR" pos=".024 0 .0088"><joint name="lift_LR" axis="0 1 0" range="-12 70"/><inertial pos="0.0239042 0.00856853 -1.92468e-10" mass="0.00800" fullinertia="1.73816e-06 2.19841e-06 3.65487e-06 2.05025e-07 -1.96366e-13 2.86572e-13"/><geom class="vis" mesh="thigh_B" rgba=".2 .22 .24 1"/>
+<body name="foot_LR" pos="0.048000 0.00640 0"><joint name="foot_LR" axis="0 1 0" range="-75 15"/><inertial pos="0.0100768 -5.04657e-09 0.00236017" mass="0.00780" fullinertia="1.77703e-06 1.83209e-06 5.49837e-07 -2.31154e-13 -2.70416e-07 5.35974e-13"/><geom class="vis" mesh="foot_B"/><geom class="col" name="sole_LR" type="box" size=".0071 .0083 .0011" pos=".00646 0 -.0159"/><geom name="shin_LR" type="box" size=".0118 .0083 .024" pos=".008 0 .009" contype="2" conaffinity="2" group="3"/><site name="toe_LR" pos=".00646 0 -.017"/></body>
 </body>
 </body>
-<body name="hip_RF" pos="0.026 -0.026 0" euler="0 0 270">
+<body name="hip_RF" pos="0.031 -0.031 0" euler="0 0 270">
 <joint name="hip_RF" axis="0 0 1" range="-18 60"/>
-<inertial pos="0.0227745 0.00591013 0.0148765" mass="0.02930" fullinertia="6.46526e-06 6.16138e-06 3.72677e-06 -2.57636e-07 -2.52662e-07 1.40144e-07"/>
+<inertial pos="0.0232265 0.00654835 0.0149702" mass="0.02740" fullinertia="5.89468e-06 5.35728e-06 3.4181e-06 -1.61488e-07 -2.42582e-07 1.85429e-07"/>
 <geom class="vis" mesh="hip_B"/>
 <geom class="col" name="col_arm_RF" type="box" size=".02 .007 .001" pos=".016 0 -.005"/>
-<body name="link_RF" pos=".036 0.00640 .0318"><joint name="link_RF" axis="0 1 0" range="-15 75"/><inertial pos="0.0215868 8.66844e-10 0.00327857" mass="0.00350" fullinertia="5.82477e-08 7.32914e-07 7.32434e-07 6.33315e-15 9.8587e-12 -1.03877e-14"/><geom class="vis" mesh="link_B" rgba=".9 .51 .17 1"/></body>
-<body name="thigh_RF" pos=".024 0 .0088"><joint name="lift_RF" axis="0 1 0" range="-12 70"/><inertial pos="0.0220006 0.00774285 1.78805e-09" mass="0.00740" fullinertia="1.52197e-06 1.64083e-06 2.91595e-06 1.18623e-07 8.76358e-14 -2.49985e-13"/><geom class="vis" mesh="thigh_B" rgba=".2 .22 .24 1"/>
-<body name="foot_RF" pos="0.043174 0.00640 0"><joint name="foot_RF" axis="0 1 0" range="-75 15"/><inertial pos="0.0100443 5.89625e-09 0.0023429" mass="0.01090" fullinertia="2.33383e-06 2.42479e-06 7.58868e-07 -5.77715e-13 -3.81228e-07 -8.58337e-13"/><geom class="vis" mesh="foot_B"/><geom class="col" name="sole_RF" type="box" size=".0071 .0083 .0011" pos=".00646 0 -.0159"/><geom name="shin_RF" type="box" size=".0118 .0083 .024" pos=".008 0 .009" contype="2" conaffinity="2" group="3"/><site name="toe_RF" pos=".00646 0 -.017"/></body>
+<body name="link_RF" pos=".036 0.00640 .0318"><joint name="link_RF" axis="0 1 0" range="-15 75"/><inertial pos="0.0241656 1.58264e-09 0.00323963" mass="0.00350" fullinertia="5.87882e-08 9.19282e-07 9.18219e-07 1.95987e-14 6.44967e-11 -1.19957e-14"/><geom class="vis" mesh="link_B" rgba=".9 .51 .17 1"/></body>
+<body name="thigh_RF" pos=".024 0 .0088"><joint name="lift_RF" axis="0 1 0" range="-12 70"/><inertial pos="0.0239042 0.00856853 -1.92468e-10" mass="0.00800" fullinertia="1.73816e-06 2.19841e-06 3.65487e-06 2.05025e-07 -1.96366e-13 2.86572e-13"/><geom class="vis" mesh="thigh_B" rgba=".2 .22 .24 1"/>
+<body name="foot_RF" pos="0.048000 0.00640 0"><joint name="foot_RF" axis="0 1 0" range="-75 15"/><inertial pos="0.0100768 -5.04657e-09 0.00236017" mass="0.00780" fullinertia="1.77703e-06 1.83209e-06 5.49837e-07 -2.31154e-13 -2.70416e-07 5.35974e-13"/><geom class="vis" mesh="foot_B"/><geom class="col" name="sole_RF" type="box" size=".0071 .0083 .0011" pos=".00646 0 -.0159"/><geom name="shin_RF" type="box" size=".0118 .0083 .024" pos=".008 0 .009" contype="2" conaffinity="2" group="3"/><site name="toe_RF" pos=".00646 0 -.017"/></body>
 </body>
 </body>
-<body name="hip_RR" pos="-0.026 -0.026 0" euler="0 0 270">
+<body name="hip_RR" pos="-0.031 -0.031 0" euler="0 0 270">
 <joint name="hip_RR" axis="0 0 -1" range="-18 60"/>
-<inertial pos="0.0227745 -0.00591013 0.0148764" mass="0.02930" fullinertia="6.46527e-06 6.16138e-06 3.72676e-06 2.57637e-07 -2.52667e-07 -1.40143e-07"/>
+<inertial pos="0.0232265 -0.00654835 0.0149701" mass="0.02740" fullinertia="5.89469e-06 5.35728e-06 3.41809e-06 1.61489e-07 -2.42581e-07 -1.8543e-07"/>
 <geom class="vis" mesh="hip_A"/>
 <geom class="col" name="col_arm_RR" type="box" size=".02 .007 .001" pos=".016 0 -.005"/>
-<body name="link_RR" pos=".036 -0.00640 .0318"><joint name="link_RR" axis="0 1 0" range="-15 75"/><inertial pos="0.0215868 8.66844e-10 0.00327857" mass="0.00350" fullinertia="5.82477e-08 7.32914e-07 7.32434e-07 6.33315e-15 9.8587e-12 -1.03877e-14"/><geom class="vis" mesh="link_A" rgba=".9 .51 .17 1"/></body>
-<body name="thigh_RR" pos=".024 0 .0088"><joint name="lift_RR" axis="0 1 0" range="-12 70"/><inertial pos="0.0220006 -0.00774285 -8.46169e-10" mass="0.00740" fullinertia="1.52197e-06 1.64083e-06 2.91595e-06 -1.18623e-07 2.3842e-14 -1.10092e-13"/><geom class="vis" mesh="thigh_A" rgba=".2 .22 .24 1"/>
-<body name="foot_RR" pos="0.043174 -0.00640 0"><joint name="foot_RR" axis="0 1 0" range="-75 15"/><inertial pos="0.0100443 5.89625e-09 0.0023429" mass="0.01090" fullinertia="2.33383e-06 2.42479e-06 7.58868e-07 -5.77715e-13 -3.81228e-07 -8.58337e-13"/><geom class="vis" mesh="foot_A"/><geom class="col" name="sole_RR" type="box" size=".0071 .0083 .0011" pos=".00646 0 -.0159"/><geom name="shin_RR" type="box" size=".0118 .0083 .024" pos=".008 0 .009" contype="2" conaffinity="2" group="3"/><site name="toe_RR" pos=".00646 0 -.017"/></body>
+<body name="link_RR" pos=".036 -0.00640 .0318"><joint name="link_RR" axis="0 1 0" range="-15 75"/><inertial pos="0.0241656 1.58264e-09 0.00323963" mass="0.00350" fullinertia="5.87882e-08 9.19282e-07 9.18219e-07 1.95987e-14 6.44967e-11 -1.19957e-14"/><geom class="vis" mesh="link_A" rgba=".9 .51 .17 1"/></body>
+<body name="thigh_RR" pos=".024 0 .0088"><joint name="lift_RR" axis="0 1 0" range="-12 70"/><inertial pos="0.0239042 -0.00856851 -5.64434e-09" mass="0.00800" fullinertia="1.73815e-06 2.1984e-06 3.65486e-06 -2.05021e-07 7.29849e-13 -1.98076e-13"/><geom class="vis" mesh="thigh_A" rgba=".2 .22 .24 1"/>
+<body name="foot_RR" pos="0.048000 -0.00640 0"><joint name="foot_RR" axis="0 1 0" range="-75 15"/><inertial pos="0.0100768 -5.04657e-09 0.00236017" mass="0.00780" fullinertia="1.77703e-06 1.83209e-06 5.49837e-07 -2.31154e-13 -2.70416e-07 5.35974e-13"/><geom class="vis" mesh="foot_A"/><geom class="col" name="sole_RR" type="box" size=".0071 .0083 .0011" pos=".00646 0 -.0159"/><geom name="shin_RR" type="box" size=".0118 .0083 .024" pos=".008 0 .009" contype="2" conaffinity="2" group="3"/><site name="toe_RR" pos=".00646 0 -.017"/></body>
 </body>
 </body>
 </body>

@@ -12,6 +12,7 @@ from pathlib import Path
 import mujoco
 
 sys.path.insert(0, str(Path(__file__).parent))
+import bob_ref as ref  # noqa: E402
 from run import tiltdeg, yaw  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -29,7 +30,7 @@ def main():
         h, a = first[2 * i], first[2 * i + 1]
         for joint, v in (("hip_", h), ("lift_", a), ("foot_", -a), ("link_", a)):
             d.joint(joint + leg).qpos[0] = v
-    d.qpos[2] = (17 + 43.174 * math.sin(first[1]) - 8.8) / 1000 + 0.0006
+    d.qpos[2] = (ref.ANKLE_H + ref.THIGH * math.sin(first[1]) - 8.8) / 1000 + 0.0006
     d.ctrl[act] = first
     for _ in range(250):
         mujoco.mj_step(m, d)

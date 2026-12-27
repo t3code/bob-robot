@@ -1,0 +1,21 @@
+partdown 2
+part "Heckplatte" {
+  material "PLA"
+  color "#1f2327"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  // Dunkle Platte im hinteren Trichter, so sehen Front und Heck gleich aus
+  param thick: length = 0.8 in 0.6..1.2 "Dicke"
+  // Rücklicht: zehn versetzte Löcher in drei Reihen, Reihenabstand wie bei Waben
+  param dot_d: length = 1.9 in 1.5..2 "Durchmesser der Löcher"
+  param dot_p: length = 2.6 in 2.5..2.8 "Abstand der Löcher"
+  let dot_h = dot_p * 0.866
+  sketch plan on xy {
+    plate = rect(22.8, 11.8, center: [0, 1], corner: 1.8)
+    dots = repeat(circle(d: dot_d), at: [[-dot_p, 1 + dot_h], [0, 1 + dot_h], [dot_p, 1 + dot_h], [-1.5 * dot_p, 1], [-0.5 * dot_p, 1], [0.5 * dot_p, 1], [1.5 * dot_p, 1], [-dot_p, 1 - dot_h], [0, 1 - dot_h], [dot_p, 1 - dot_h]])
+    outline = plate - dots
+  }
+  block = extrude(plan, thick)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, -1])
+}
