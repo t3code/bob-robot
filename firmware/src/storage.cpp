@@ -82,6 +82,30 @@ void saveDisplaySettings(const DisplaySettings& settings) {
   prefs.end();
 }
 
+// Namen statt Nummern: So bleibt die Wahl richtig, wenn sich die Liste ändert.
+brain::Style loadStyle() {
+  brain::Style style;
+  Preferences prefs;
+  if (!prefs.begin(kNamespace, true)) return style;
+  if (prefs.isKey("gait")) style.gait = motion::gaitIndex(prefs.getString("gait").c_str());
+  if (prefs.isKey("mood")) style.mood = motion::moodIndex(prefs.getString("mood").c_str());
+  if (prefs.isKey("amount")) style.amount = prefs.getFloat("amount");
+  if (prefs.isKey("speed")) style.speed = prefs.getFloat("speed");
+  prefs.end();
+  return brain::checked(style);
+}
+
+void saveStyle(const brain::Style& wanted) {
+  const brain::Style style = brain::checked(wanted);
+  Preferences prefs;
+  if (!prefs.begin(kNamespace, false)) return;
+  prefs.putString("gait", motion::kGaits[style.gait].id);
+  prefs.putString("mood", motion::kMoods[style.mood].id);
+  prefs.putFloat("amount", style.amount);
+  prefs.putFloat("speed", style.speed);
+  prefs.end();
+}
+
 int loadEyeRaisePx() {
   Preferences prefs;
   if (!prefs.begin(kNamespace, true)) return eyes::kDefaultRaisePx;

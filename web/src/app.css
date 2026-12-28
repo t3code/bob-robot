@@ -33,6 +33,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .stick .base b{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--color-line);border:1px solid var(--color-hud)}
 .stick.active .base{border-color:var(--color-active)}.stick.active b{background:var(--color-active);border-color:var(--color-active)}
 .stick.off{opacity:.4}
+#lookMode{position:absolute;right:8px;top:8px}
 #heightBox{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--color-text-muted);min-height:0}
 #height{flex:1;min-height:0;width:44px;writing-mode:vertical-lr;direction:rtl;accent-color:var(--color-hud);touch-action:none;margin:0}
 
@@ -50,6 +51,11 @@ footer{justify-content:space-between}
 #lookPad .hint{position:absolute;left:12px;top:8px;color:var(--color-text-muted)}
 #lookPad b{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;border:1px solid var(--color-hud);background:var(--color-line);pointer-events:none}
 #lookPad.active b{background:var(--color-active);border-color:var(--color-active)}
+
+#gaitGrid{display:grid;gap:8px}#gaitGrid button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:52px;white-space:normal;text-align:left;line-height:1.25}
+#gaitGrid small{color:var(--color-text-muted);font-size:13px}#gaitGrid [aria-pressed=true] small{color:inherit}
+.slide{display:grid;grid-template-columns:74px minmax(0,1fr) 60px;align-items:center;gap:8px;min-height:44px;color:var(--color-text-muted)}
+.slide input{width:100%;height:44px;margin:0;accent-color:var(--color-hud)}.slide output{text-align:right;color:var(--color-hud)}
 
 /* Der untere Rand bleibt frei, damit NOT-HALT auf jeder Seite sichtbar ist. */
 #panel{position:absolute;z-index:2;inset:0 0 calc(68px + env(safe-area-inset-bottom)) 0;background:var(--color-background);display:flex;flex-direction:column;gap:var(--gap);

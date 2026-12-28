@@ -15,6 +15,7 @@ struct Snapshot {
   float rollDeg, pitchDeg;
   // Zähler seit dem Start
   uint32_t imuReads, imuErrors, oledFrames, oledErrors, touchReads, touchNoReply;
+  uint32_t touchDowns;  // jede neue Berührung, damit auch ganz kurze Tipper nicht zwischen zwei Bildern verloren gehen
   uint32_t worstImuGapUs;  // größter Abstand seit der letzten Abfrage mit resetWorst
 };
 

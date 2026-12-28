@@ -1,6 +1,6 @@
 partdown 2
 part "Beingabel" {
-  material "PLA"
+  material "PETG"
   color "#33383d"
   made by print(walls: 3, infill: 15)
   or made by print(process: "SLS"), material "PA12"

@@ -1,17 +1,17 @@
 {
  "title": "Strebe (edited)",
- "format": "3.147",
+ "format": "5.160",
  "target": 3,
  "body": "link_fr",
  "inputs": [
   "body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams"
  ],
- "partMaterial": "PLA",
+ "partMaterial": "PETG",
  "madeFor": {
-  "loads": "source=df8lps12166136261;axis=z;parts=067zc,8,0 09s7p,4,0 2blx4,1,0 31uq2,3,0 4w1e5,1,0 5spd7,2,0 9ajza,1,0 bpv4o,2,0 cie9w,4,1 daewe,20,0 dx7hp,8,0 dxdgf,4,0 e4c2i,4,1 et57y,4,0 fqvky,4,0 kk0ms,8,1 ksg22,1,0 mzuct,1,0 ny4rz,22,2 orbws,10,0 qnuvs,1,0 ryhdy,1,0 vxbn6,1,0 wvnjw,1,0 yvlsk,3,0 zmblt,1,0;cie9w:contact=-4,52,24.9,52 -5.2,5.2,-5.2,5.2 -4,8.5,-4,8.5;e4c2i:contact=-4,52,-4,27.4 -5.2,5.2,-5.2,5.2 -4,8.5,-4,5.6;kk0ms:contact=-4,52,-4,17.2 -5.2,5.2,-5.2,5.2 -4,8.5,-4,-4;ny4rz:contact=-4,52,-3.9,44.1,3.9,51.9 -5.2,5.2,-5.2,-5.2,5.2,5.2 -4,8.5,-3.9,-3.9,3.9,3.9;ny4rz:material=304 stainless;e4c2i:material=PLA;body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams=269.6793;#=19pzle8",
+  "loads": "source=d8kwzvm2166136261@3;axis=z;parts=067zc,8,0 09s7p,4,0 1bzdv,1,0 2blx4,1,0 31uq2,3,0 4w1e5,1,0 5spd7,2,0 9ajza,1,0 bpv4o,2,0 cie9w,4,1 daewe,16,0 dx7hp,8,0 dxdgf,4,0 e4c2i,4,1 et57y,4,0 fqvky,4,0 kk0ms,8,1 ksg22,1,0 mzuct,1,0 ny4rz,22,2 orbws,10,0 qnuvs,1,0 ryhdy,1,0 vxbn6,1,0 wvnjw,1,0 yvlsk,3,0 zmblt,1,0;cie9w:contact=-4,52,24.9,52 -5.2,5.2,-5.2,5.2 -4,8.5,-4,8.5;e4c2i:contact=-4,52,-4,27.4 -5.2,5.2,-5.2,5.2 -4,8.5,-4,5.6;kk0ms:contact=-4,52,-4,17.2 -5.2,5.2,-5.2,5.2 -4,8.5,-4,-4;ny4rz:contact=-4,52,-3.9,44.1,3.9,51.9 -5.2,5.2,-5.2,-5.2,5.2,5.2 -4,8.5,-3.9,-3.9,3.9,3.9;ny4rz:material=304 stainless;e4c2i:material=PETG;body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams @ body.grams:g1:67.76143 lid.grams:g1:10.38799 bezel.grams:g1:3.928072 cell_l.grams:g1:46 cell_r.grams:g1:46 hip_servo_fr.grams:g1:13.5=282.0775;qnuvs:layout=8320,0,-40.8,37.4,-55.6,56,10.4,12.5;4w1e5:layout=6050,0,-49.5,37.4,-45.3,56,10.4,12.5;ryhdy:layout=3780,0,-52.5,37.4,-41.6,56,10.4,12.5;bpv4o:layout=2400,9.4,-36.3,37.4,-61,56,10.4,12.5;ny4rz:layout=1860,75.6,-37.1,37.4,-60,56,10.4,12.5;kk0ms:layout=8400,54.5,-38.9,37.4,-57.9,56,10.4,12.5;cie9w:layout=5240,105.8,-24.4,37.4,-75.2,56,10.4,12.5;making=iyvxux;weighed=s12g5s,1pwshzv 1ofto7u,1pwshzv 1km8gso,1pwshzv li1g6m,3xya6z 1xz3ijs,1fmomfp;#=d4r3yb",
   "touches": "0=1;0:ny4rz=1;0:e4c2i=1;1=1;1:ny4rz=1;1:cie9w=1",
   "strength": "formed=",
-  "answer": "source=df8lps12166136261;axis=z;solid=2182249818;strength=1866039302;up=[-0.643,0,0.766];asked=1108692350;seconds=18"
+  "answer": "source=d1tfmo3n2166136261@3;axis=z;solid=785033084;strength=2696579783;up=[-0.643,0,0.766];asked=1108692350;seconds=14"
  },
  "partBox": [
   [-4,-5.2,-4],
@@ -19,7 +19,7 @@
  ],
  "partUp": [-0.643,0,0.766],
  "down": [0,0,0],
- "seconds": 3600,
+ "loadDuration": "3600 s",
  "clamps": [
   {
    "name": "Bolzen oben",
@@ -34,7 +34,7 @@
    "faces": [
     "bores hole [0,1,0] from [46.45,-5.2,-1.55] to [49.55,5.2,1.55] 0t7z-s0yb-314-j0bz-@wufv"
    ],
-   "newtons": [-8.3,0,-0.877]
+   "force": ["-8.3 N",0,"-0.877 N"]
   }
  ],
  "original": null

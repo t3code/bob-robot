@@ -1,11 +1,11 @@
 partdown 2
 part "Blende" {
-  material "PLA"
+  material "PETG"
   color "#1b1c1f"
   made by print(walls: 2, infill: 15)
   or made by print(process: "SLS"), material "PA12"
   param gap: length = 0.15 in 0.1..0.3 "Luft ringsum"
-  param collar: count = 1 in 0..1 "1 mit Kragen für vorn, 0 ohne für hinten"
+  param collar: count = 0 in 0..1 "1 mit festem Kragen (braucht Stützen), 0 ohne"
   param collar_h: length = 0.9 in 0.5..0.9 "Länge des Kragens"
 
   // Füllt die Vertiefung im Gehäuse
@@ -14,7 +14,7 @@ part "Blende" {
     inner = offset(field, -gap)
   }
   block = extrude(plan, 3.2)
-  // Der Kragen verkleidet vorn die Kante des Fensters im Rumpf und endet knapp vor dem Glas. Ohne Kragen bleibt er ganz in der Blende
+  // Fester Kragen nur auf Wunsch. Sonst liegt vorn der einzelne Kragenring im Fenster, dann druckt die Blende ohne Stützen
   sketch collar_plan on xy(0.5) { outline = rect(25.2 - 2 * gap, 14.2 - 2 * gap, center: [0, 1], corner: 3 - gap) }
   collar_ring = extrude(collar_plan, [0.3, 0.5 + collar_h][collar], down: true)
   // Schräge Flanken laufen auf das nach oben versetzte Fenster zu

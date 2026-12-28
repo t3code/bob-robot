@@ -46,17 +46,17 @@ Der Nutzer möchte das 3D-Modell weiter so bequem bearbeiten wie bisher: im Brow
 
 ## Druck
 
-Bambu P1S, fünf Platten nach Farben:
+Bambu P1S, fünf Platten nach Farben. **Material: PETG**, nur die Sohlen sind TPU. In den Druckdateien ist kein Filament hinterlegt, also in Bambu Studio PETG auswählen.
 
 | Platte | Teile |
 |---|---|
 | 1 Weiß | Rumpf, Deckel, 4 Hüftbügel, 4 Füße |
-| 2 Dunkelgrau | Displayrahmen, 4 Beingabeln, Akkudeckel, Heckplatte |
+| 2 Dunkelgrau | Akkudeckel, Heckplatte |
 | 3 Orange | 4 Streben |
 | 4 TPU | 4 Sohlen |
-| 5 Schwarz | 2 verschiedene Blenden, 4 Servokappen |
+| 5 Schwarz | 2 gleiche Blenden, Kragenring, 4 Servokappen, Displayrahmen, 4 Beingabeln |
 
-- Rumpf auf dem Bauch, mit Baumstützen, Brücken ausgenommen. Nötig sind sie vor allem an den Decken der Aussparungen vorn und hinten. Stützen sind auch bei den Hüftbügeln und der vorderen Blende (mit Kragen) an.
+- Rumpf auf dem Bauch, mit Baumstützen, Brücken ausgenommen. Nötig sind sie vor allem an den Decken der Aussparungen vorn und hinten. Stützen sind auch bei den Hüftbügeln an. Die Blenden brauchen keine, der Kragen vorn ist ein eigener flacher Ring.
 - Deckel mit der Sichtseite nach oben, ohne Stützen. Akkudeckel mit der ebenen Innenseite aufs Druckbett.
 - Displayrahmen mit Wandgenerator Arachne.
 - Nötig ist ein kompletter Neudruck, alte und neue Teile passen nicht zusammen.
@@ -69,22 +69,23 @@ Bambu P1S, fünf Platten nach Farben:
 - Hüftachsen im Quadrat bei ±31 mm. Hüfte oben und Knie hinten laufen in Kugellagern.
 - Strebe und Beingabel bilden ein Parallelogramm, der Fuß bleibt immer senkrecht.
 - Vorn und hinten gleich gestaltet: vorn die Augen, hinten Lochmuster in der Heckplatte.
-- Displayrahmen: 0,1 mm Spalt, rundum gleich breiter Rand ums Display, von unten verschraubt, links und rechts Vertiefungen mit schrägem Boden.
+- Displayrahmen: 0,1 mm Spalt, rundum gleich breiter Rand ums Display, auf vier konische Zapfen am Deckel geklebt, links und rechts Vertiefungen mit schrägem Boden.
 - Akkudeckel: Gegenstück zum Displayrahmen auf der Unterseite, 2 × M3 × 10 Senkkopf in Muttern.
 - Geschlossene Decke über den Zellen mit 45-Grad-Schrägen, außen eine große 45-Grad-Fase als Platz für Kabel aus der Taille. Im Akkufach 7 mm Radius, zu den Zellen rechnerisch nur rund 0,2 mm Luft.
 - Beide Wandler liegen längs hintereinander auf dieser Decke, hinten der Mini560, vorn der Mini-360. Je zwei feste Haken auf der einen Seite, ein Klips in der Mitte auf der anderen. Der Klips greift bewusst nur knapp, dazu ein Tropfen Heißkleber.
 - Links und rechts neben den Wandlern gehen die Kabel aus der Taille durch die Deckelöffnung zum Controller.
 - Deckel: 4 × M2 Zylinderkopf von oben, versenkt (vorn M2 × 8, hinten M2 × 6). Deckel, Displayrahmen und Controller gehen als Einheit ab. Unterseite ist eine Ebene.
 
-## Belastungstests (gerechnet, nicht am echten Teil geprüft)
+## Belastungstests mit PETG (gerechnet, nicht am echten Teil geprüft)
 
 | Teil | Reserve |
 |---|---|
-| Fuß | 23,4-fach |
-| Hüftbügel | 6,19-fach |
-| Beingabel | 4,29-fach |
-| Strebe | 12,5-fach |
-| Rumpf | 3,41-fach |
+| Fuß | 18,2-fach |
+| Hüftbügel | 5,19-fach |
+| Beingabel | 3,27-fach |
+| Strebe | 11,9-fach |
+| Rumpf, 4 Wände, 40 % Füllung (Druckdatei) | 2,75-fach, knapp unter dem Ziel, so gewollt |
+| Rumpf, 4 Wände, 100 % Füllung | 3,5-fach |
 
 Ziel ist jeweils mindestens das 3-Fache der angenommenen Last. Der Rumpf hat am wenigsten Reserve, also bei Änderungen dort immer neu rechnen.
 

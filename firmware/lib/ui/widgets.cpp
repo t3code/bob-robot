@@ -34,12 +34,12 @@ lv_obj_t* text(lv_obj_t* parent, int x, int y, int w, const lv_font_t* font, uin
   return l;
 }
 
-Button button(lv_obj_t* parent, int x, int y, int w, int h, const char* content, lv_event_cb_t onClick, void* user) {
+Button button(lv_obj_t* parent, int x, int y, int w, int h, const char* content, lv_event_cb_t onPress, void* user) {
   Button b;
   b.frame = panel(parent, x, y, w, h, tokens::kColorTextMutedRgb);
   lv_obj_set_clickable(b.frame, true);
   lv_obj_set_style_bg_color(b.frame, lv_color_hex(tokens::kColorLineRgb), LV_STATE_PRESSED);
-  if (onClick) lv_obj_add_event_cb(b.frame, onClick, LV_EVENT_CLICKED, user);
+  if (onPress) lv_obj_add_event_cb(b.frame, onPress, LV_EVENT_PRESSED, user);
   b.label = text(b.frame, 0, 0, w - 8, &bob_mono_20, tokens::kColorHudRgb, content, LV_TEXT_ALIGN_CENTER);
   lv_obj_center(b.label);
   return b;

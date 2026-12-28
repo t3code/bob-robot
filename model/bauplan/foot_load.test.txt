@@ -1,17 +1,17 @@
 {
  "title": "Fuß",
- "format": "3.147",
+ "format": "5.160",
  "target": 3,
  "body": "foot_fr",
  "inputs": [
   "body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams"
  ],
- "partMaterial": "PLA",
+ "partMaterial": "PETG",
  "madeFor": {
-  "loads": "source=df8lps12166136261;axis=z;parts=067zc,8,0 09s7p,4,0 2blx4,1,0 31uq2,3,0 4w1e5,1,0 5spd7,2,0 9ajza,1,0 bpv4o,2,0 cie9w,3,0 daewe,20,0 dx7hp,8,0 dxdgf,4,1 e4c2i,4,0 et57y,4,1 fqvky,4,0 kk0ms,8,0 ksg22,1,0 mzuct,1,0 ny4rz,22,2 orbws,10,0 qnuvs,1,0 ryhdy,1,0 vxbn6,1,0 wvnjw,1,0 yvlsk,4,1 zmblt,1,0;dxdgf:contact=-5,19.5,-0.7,13.6 -8.3,8.3,-8.3,8.3 -14.8,38.7,-14.8,-14.8;et57y:contact=-5,19.5,-5,9.6 -8.3,8.3,-8.3,8.3 -14.8,38.7,-10.1,38.7;ny4rz:contact=-5,19.5,-2.8,9.2,2.8,14.8 -8.3,8.3,-8.3,-8.3,7.7,7.7 -14.8,38.7,-2.8,20.2,2.8,25.8;yvlsk:contact=-5,19.5,-5,19.5 -8.3,8.3,-5.2,5.2 -14.8,38.7,17.4,38.7;ny4rz:material=304 stainless;et57y:material=PLA;yvlsk:material=PLA;body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams=269.6793;#=1iqhza0",
+  "loads": "source=d8kwzvm2166136261@3;axis=z;parts=067zc,8,0 09s7p,4,0 1bzdv,1,0 2blx4,1,0 31uq2,3,0 4w1e5,1,0 5spd7,2,0 9ajza,1,0 bpv4o,2,0 cie9w,3,0 daewe,16,0 dx7hp,8,0 dxdgf,4,1 e4c2i,4,0 et57y,4,1 fqvky,4,0 kk0ms,8,0 ksg22,1,0 mzuct,1,0 ny4rz,22,2 orbws,10,0 qnuvs,1,0 ryhdy,1,0 vxbn6,1,0 wvnjw,1,0 yvlsk,4,1 zmblt,1,0;dxdgf:contact=-5,19.5,-0.7,13.6 -8.3,8.3,-8.3,8.3 -14.8,38.7,-14.8,-14.8;et57y:contact=-5,19.5,-5,9.6 -8.3,8.3,-8.3,8.3 -14.8,38.7,-10.1,38.7;ny4rz:contact=-5,19.5,-2.8,9.2,2.8,14.8 -8.3,8.3,-8.3,-8.3,7.7,7.7 -14.8,38.7,-2.8,20.2,2.8,25.8;yvlsk:contact=-5,19.5,-5,19.5 -8.3,8.3,-5.2,5.2 -14.8,38.7,17.4,38.7;ny4rz:material=304 stainless;et57y:material=PETG;yvlsk:material=PETG;body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams @ body.grams:g1:67.76143 lid.grams:g1:10.38799 bezel.grams:g1:3.928072 cell_l.grams:g1:46 cell_r.grams:g1:46 hip_servo_fr.grams:g1:13.5=282.0775;qnuvs:layout=8320,0,-91.8,37.4,37.5,24.5,16.6,53.5;4w1e5:layout=6050,0,-91.8,37.4,51,24.5,16.6,53.5;ryhdy:layout=3780,0,-91.8,37.4,55.7,24.5,16.6,53.5;bpv4o:layout=2400,9.4,-91.8,37.4,30.5,24.5,16.6,53.5;kk0ms:layout=8400,54.5,-91.8,37.4,34.5,24.5,16.6,53.5;dxdgf:layout=944,105.1,-91.8,37.4,-15.9,24.5,16.6,53.5;making=iyvxux;weighed=s12g5s,1pwshzv 1ofto7u,1pwshzv 1km8gso,1pwshzv li1g6m,3xya6z 1xz3ijs,1fmomfp;#=zfzosp",
   "touches": "0=1;0:ny4rz=1;0:et57y=1;1=1;1:ny4rz=1;1:yvlsk=0.31;2=1;2:dxdgf=1",
   "strength": "formed=",
-  "answer": "source=df8lps12166136261;axis=z;solid=3923640919;strength=2393594213;up=[0,0,1];asked=2231816053;seconds=22"
+  "answer": "source=d1tfmo3n2166136261@3;axis=z;solid=1403559224;strength=2621163082;up=[0,0,1];asked=2231816053;seconds=12"
  },
  "partBox": [
   [-5,-8.3,-14.8],
@@ -19,7 +19,7 @@
  ],
  "partUp": [0,0,1],
  "down": [0,0,-1],
- "seconds": 3600,
+ "loadDuration": "3600 s",
  "clamps": [
   {
    "name": "Schraube unten",
@@ -42,7 +42,7 @@
    "faces": [
     "sole_cut flat [0,0,-1] from [-0.65,-8.3,-14.8] to [13.57,8.3,-14.8] 0t7z-lpm3-100-@a69d"
    ],
-   "newtons": [3.45,3.45,8.05]
+   "force": ["3.45 N","3.45 N","8.05 N"]
   }
  ]
 }

@@ -18,7 +18,7 @@ Quelle: S.E.B. Robot (gleiches Board-Modell, dort Rev1.1), nur gelesen am 25.12.
 
 ## Display-Oberfläche (Phase 7)
 
-- **Prüfen ohne hinzusehen:** `tools/screenshot.py "page 1" 1 shot:name` legt `.tmp/lcd-name.png` ab. `tap x y [ms]` und `swipe x0 y0 x1 y1 ms` ahmen einen Finger nach (Koordinaten wie im Bild, USB unten). `shot:name:mask` verdeckt QR-Code und Passwort.
+- **Prüfen ohne hinzusehen:** `tools/screenshot.py "page 1" 1 shot:name` legt `.tmp/lcd-name.png` ab. `tap x y [ms]` und `swipe x0 y0 x1 y1 ms` ahmen einen Finger nach (Koordinaten wie im Bild, USB unten). `shot:name:mask` verdeckt das Passwort auf der Seite MEHR.
 - **USB-Konsole:** Den Port immer über `open_board()` in `tools/board_port.py` öffnen. Mit pyserial-Standardwerten für DTR/RTS startete der Chip neu und blieb einmal stumm, vermutlich im Flash-Modus. Abhilfe war `esptool --after hard-reset chip-id`.
 - **Bildtakt:** Zeichnen und LVGL-Auffrischung laufen in einer Schleife mit 33 ms. Mit zwei getrennten Zeitgebern fiel etwa jedes dritte Bild aus.
 - **Bild drehen** passiert beim Übertragen in Software, damit der Spaltenversatz des Panels keine Rolle spielt.

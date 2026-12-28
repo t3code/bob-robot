@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <lvgl.h>
+#include <src/core/lv_obj_event_private.h>  // lv_hit_test_info_t
 
 #include <atomic>
 
@@ -22,32 +23,30 @@ using namespace ui;
 
 constexpr uint32_t kFramePeriodMs = 33;
 constexpr uint32_t kTextPeriodMs = 250;
-constexpr uint32_t kDimAfterMs = 30000, kOffAfterMs = 300000;
+constexpr uint32_t kDimAfterMs = 5 * 60000, kOffAfterMs = 30 * 60000;
+constexpr uint32_t kBackToStatusMs = 60000;
 constexpr uint32_t kShiftPeriodMs = 60000;  // gegen Einbrennen
 constexpr uint8_t kBrightness[] = {35, 80, 130, 185, 255};
-constexpr uint8_t kDimBrightness = 18;
+constexpr uint8_t kDimBrightness = 60;  // gedimmt bleibt der Status lesbar
 constexpr float kWakeTurnDps = 25;
 
 constexpr int kWidthPx = board::kLcdWidthPx, kHeightPx = board::kLcdHeightPx;
 constexpr int kMarginPx = tokens::kDisplaySafeInsetPx, kContentPx = kWidthPx - 2 * kMarginPx;
-constexpr int kPagesTopPx = 48, kPagesHeightPx = 318, kPageCount = 5;
-constexpr int kWireHeightPx = 180;
-constexpr int kStopWidthPx = kContentPx, kStopHeightPx = 58;
+constexpr int kPagesTopPx = 48, kPagesHeightPx = 334;
+constexpr int kWireHeightPx = 150;
+constexpr int kBottomYPx = 386, kBottomHeightPx = 58, kMoreWidthPx = 84;
 constexpr float kFullSpeedMmS = 61;  // nur für das laufende Bodenraster
 
-constexpr const char* kPageTitles[kPageCount] = {"BOB-01", "TELEMETRIE", "AKTION", "VERBINDEN", "SYSTEM"};
-constexpr const char* kActionIds[] = {"wave", "hula", "dance", "joy", "paw", "bow"};
-constexpr int kActionCount = 6;
-constexpr const char* kJointTitles[servo::kJointCount] = {"VL HÜFTE", "VL HEBEN", "VR HÜFTE", "VR HEBEN",
-                                                          "HL HÜFTE", "HL HEBEN", "HR HÜFTE", "HR HEBEN"};
+enum Page { kStatus, kMore, kPageCount };
 
 storage::DisplaySettings settings;
 std::atomic<bool> kids{false};
 bool settingsDirty = false;
 uint32_t settingsChangedMs = 0;
 
-lv_obj_t *root, *titleLabel, *stateLabel, *pages, *tiles[kPageCount], *dots[kPageCount];
-Button stopButton;
+lv_obj_t *root, *titleLabel, *stateLabel, *pages[kPageCount];
+Button stopButton, moreButton;
+int page = kStatus;
 
 enum class Power : uint8_t { On, Dim, Off };
 Power power = Power::On;
@@ -55,7 +54,7 @@ uint32_t lastActivityMs = 0;
 
 std::atomic<int> wantedPage{-1};
 std::atomic<bool> screenshotWanted{false};
-std::atomic<uint32_t> frameWorstUs{0}, modelUs{0};
+std::atomic<uint32_t> frameWorstUs{0}, modelUs{0}, shortTaps{0};
 
 struct Injected {
   int x0, y0, x1, y1;
@@ -109,7 +108,10 @@ void wake() {
 
 bool readTouch(int16_t& xPx, int16_t& yPx) {
   const auto s = i2c_task::snapshot();
-  bool touching = s.touching;
+  static uint32_t seenDowns = 0;
+  bool touching = s.touching || s.touchDowns != seenDowns;  // auch melden, was schon wieder losgelassen ist
+  if (s.touchDowns != seenDowns && !s.touching) ++shortTaps;
+  seenDowns = s.touchDowns;
   xPx = s.touchXPx;
   yPx = s.touchYPx;
   if (settings.flipped) {
@@ -134,7 +136,7 @@ bool readTouch(int16_t& xPx, int16_t& yPx) {
   return touching && !swallow;
 }
 
-// ---------- Kopf, Punkte, NOT-HALT ----------
+// ---------- Kopf, NOT-HALT, Seitenwechsel ----------
 const char* stateText(const motion_task::Snapshot& m) {
   if (m.mode == servo::Mode::Estop) return "NOT-HALT";
   if (m.mode == servo::Mode::Calibration) return "KALIBRIERUNG";
@@ -155,84 +157,76 @@ void onStop(lv_event_t* event) {
   }
 }
 
-int activePage() {
-  for (int i = 0; i < kPageCount; ++i)
-    if (lv_tileview_get_tile_active(pages) == tiles[i]) return i;
-  return 0;
+void showPage(int next) {
+  page = next;
+  for (int i = 0; i < kPageCount; ++i) lv_obj_set_hidden(pages[i], i != page);
+  setText(titleLabel, page == kStatus ? "BOB-01" : "MEHR");
+  setText(moreButton.label, page == kStatus ? "MEHR" : "ZURÜCK");
 }
 
-// ---------- HOME ----------
+// Die unteren Tasten gelten bis zum Displayrand, zu den Nachbarn hin aber nur bis zur Mitte der Lücke.
+void onEdgeHit(lv_event_t* event) {
+  auto* hit = static_cast<lv_hit_test_info_t*>(lv_event_get_param(event));
+  lv_area_t a;
+  lv_obj_get_coords(lv_event_get_target_obj(event), &a);
+  const bool toEdge = lv_event_get_user_data(event) != nullptr;  // rechte Taste
+  hit->res = hit->point->y >= a.y1 - 4 && (toEdge ? hit->point->x >= a.x1 - 4 : hit->point->x <= a.x2 + 3);
+}
+
+void extendToEdge(const Button& b, bool right) {
+  lv_obj_set_ext_click_area(b.frame, kMarginPx + 4);
+  lv_obj_add_flag(b.frame, LV_OBJ_FLAG_ADV_HITTEST);
+  lv_obj_add_event_cb(b.frame, onEdgeHit, LV_EVENT_HIT_TEST, right ? b.frame : nullptr);
+}
+
+void onMore(lv_event_t*) { showPage(page == kStatus ? kMore : kStatus); }
+
+// ---------- Status ----------
 lv_draw_buf_t* wireBuffer;
-lv_obj_t *wireImage, *attitudeLabels[2], *homeHint;
+lv_obj_t *wireImage, *message, *factValues[4];
+constexpr const char* kFactTitles[] = {"HANDY", "WLAN", "GANG", "CHARAKTER"};
 
-// Schieber AN / AUS: bis zum Anschlag ziehen und kurz halten.
-struct PowerSlider {
-  static constexpr int kHeight = 64, kKnob = 84, kTravel = kContentPx - kKnob - 8;
-  static constexpr uint32_t kHoldMs = 450, kWaitMs = 900;
-  lv_obj_t *track, *knob, *knobLabel, *hint, *fill;
-  bool dragging = false, fired = false, on = false;
-  int grabX = 0, x = 0;
-  uint32_t atEndSinceMs = 0, firedMs = 0;
-} slider;
+// AN / AUS: Taste kurz halten, damit sie nicht nebenbei auslöst.
+struct PowerHold {
+  static constexpr uint32_t kHoldMs = 600, kHintMs = 2000;
+  Button button;
+  lv_obj_t* fill;
+  bool pressed = false;
+  uint32_t sinceMs = 0, hintUntilMs = 0;
+} powerHold;
 
-int pointerX() {
-  lv_point_t p;
-  lv_indev_get_point(lv_indev_active(), &p);
-  return p.x;
-}
-
-void onSlider(lv_event_t* event) {
+void onPower(lv_event_t* event) {
   const auto code = lv_event_get_code(event);
-  if (lv_obj_has_state(slider.track, LV_STATE_DISABLED)) return;
+  auto& p = powerHold;
   if (code == LV_EVENT_PRESSED) {
-    lv_area_t a;
-    lv_obj_get_coords(slider.knob, &a);
-    const int px = pointerX();
-    slider.dragging = !slider.fired && px >= a.x1 - 12 && px <= a.x2 + 12;  // nur am Griff
-    slider.grabX = px - slider.x;
-    slider.atEndSinceMs = 0;
-  } else if (code == LV_EVENT_PRESSING && slider.dragging) {
-    slider.x = constrain(pointerX() - slider.grabX, 0, PowerSlider::kTravel);
-  } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
-    slider.dragging = false;
+    p.pressed = true;
+    p.sinceMs = millis();
+  } else if ((code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) && p.pressed) {
+    p.pressed = false;
+    p.hintUntilMs = millis() + PowerHold::kHintMs;
   }
 }
 
-void updateSlider(const motion_task::Snapshot& m) {
-  auto& s = slider;
-  const uint32_t nowMs = millis();
-  s.on = m.state != brain::State::Rest && m.state != brain::State::Sleeping;
+void updatePowerHold(const motion_task::Snapshot& m) {
+  auto& p = powerHold;
+  const bool on = m.state != brain::State::Rest;
   const bool enabled = m.mode != servo::Mode::Estop && m.mode != servo::Mode::Calibration && m.state != brain::State::Fallen && m.state != brain::State::Sleeping;
-  lv_obj_set_state(s.track, LV_STATE_DISABLED, !enabled);
-  const int home = s.on ? PowerSlider::kTravel : 0, end = PowerSlider::kTravel - home;
-  if (!enabled) s.dragging = false;
-  if (s.fired && nowMs - s.firedMs > PowerSlider::kWaitMs) s.fired = false;
-  if (s.dragging && abs(s.x - end) < 6) {
-    if (!s.atEndSinceMs) s.atEndSinceMs = nowMs;
-    if (nowMs - s.atEndSinceMs >= PowerSlider::kHoldMs) {
-      send(s.on ? CommandType::PowerOff : m.calibration.complete() ? CommandType::PowerOn : CommandType::DryRun);
-      s.dragging = false;
-      s.fired = true;
-      s.firedMs = nowMs;
-    }
-  } else {
-    s.atEndSinceMs = 0;
+  setEnabled(p.button, enabled);
+  if (!enabled) p.pressed = false;
+  const uint32_t heldMs = p.pressed ? millis() - p.sinceMs : 0;
+  if (heldMs >= PowerHold::kHoldMs) {
+    p.pressed = false;
+    p.hintUntilMs = 0;
+    send(on ? CommandType::PowerOff : m.calibration.complete() ? CommandType::PowerOn : CommandType::DryRun);
   }
-  if (!s.dragging && !s.fired) s.x += (home - s.x) / 2 + (home > s.x) - (home < s.x);
-  if (abs(home - s.x) <= 1 && !s.dragging && !s.fired) s.x = home;
-  if (lv_obj_get_x(s.knob) != s.x + 3) lv_obj_set_x(s.knob, s.x + 3);
-  const int held = s.atEndSinceMs ? min<int>(kContentPx - 2, (kContentPx - 2) * (nowMs - s.atEndSinceMs) / PowerSlider::kHoldMs) : 0;
-  if (lv_obj_get_width(s.fill) != held) lv_obj_set_width(s.fill, held);
-  setFill(s.knob, !enabled ? tokens::kColorLineRgb : s.dragging || s.fired ? tokens::kColorActiveRgb : tokens::kColorHudRgb);
-  setText(s.knobLabel, s.on ? "AN" : "AUS");
-  setText(s.hint, !enabled ? "GESPERRT" : s.on ? "AUS" : m.calibration.complete() ? "AN" : "TROCKENLAUF");
-  const int hintX = s.on ? 8 : PowerSlider::kKnob + 8;
-  if (lv_obj_get_x(s.hint) != hintX) lv_obj_set_x(s.hint, hintX);
+  const int width = p.pressed ? min<int>(kContentPx - 2, (kContentPx - 2) * heldMs / PowerHold::kHoldMs) : 0;
+  if (lv_obj_get_width(p.fill) != width) lv_obj_set_width(p.fill, width);
+  setText(p.button.label, on ? "AUSSCHALTEN" : m.calibration.complete() ? "EINSCHALTEN" : "TROCKENLAUF");
 }
 
 uint16_t rgb565(uint32_t rgb) { return lv_color_to_u16(lv_color_hex(rgb)); }
 
-void createHome(lv_obj_t* page) {
+void createStatus(lv_obj_t* page) {
   wireBuffer = lv_draw_buf_create(kContentPx, kWireHeightPx, LV_COLOR_FORMAT_RGB565, 0);
   if (wireBuffer) {
     lv_draw_buf_clear(wireBuffer, nullptr);
@@ -240,24 +234,43 @@ void createHome(lv_obj_t* page) {
     lv_image_set_src(wireImage, wireBuffer);
     lv_obj_set_pos(wireImage, kMarginPx, 0);
   }
-  attitudeLabels[0] = text(page, kMarginPx, 186, kContentPx / 2, &bob_mono_16, tokens::kColorHudRgb, "");
-  attitudeLabels[1] = text(page, kWidthPx / 2, 186, kContentPx / 2, &bob_mono_16, tokens::kColorHudRgb, "", LV_TEXT_ALIGN_RIGHT);
-
-  auto& s = slider;
-  s.track = panel(page, kMarginPx, 216, kContentPx, PowerSlider::kHeight, tokens::kColorTextMutedRgb);
-  lv_obj_set_clickable(s.track, true);
-  lv_obj_set_scroll_chain(s.track, false);  // Schieben blättert nicht die Seite um
-  lv_obj_set_press_lock(s.track, true);
-  lv_obj_add_event_cb(s.track, onSlider, LV_EVENT_ALL, nullptr);
-  s.fill = box(s.track, 0, 0, 0, PowerSlider::kHeight - 2, tokens::kColorLineRgb);
-  s.hint = text(s.track, 0, 21, kContentPx - PowerSlider::kKnob - 16, &bob_mono_20, tokens::kColorTextMutedRgb, "", LV_TEXT_ALIGN_CENTER);
-  s.knob = box(s.track, 3, 3, PowerSlider::kKnob, PowerSlider::kHeight - 8, tokens::kColorHudRgb);
-  s.knobLabel = text(s.knob, 0, 17, PowerSlider::kKnob, &bob_mono_20, tokens::kColorBackgroundRgb, "", LV_TEXT_ALIGN_CENTER);
-  homeHint = text(page, kMarginPx, 290, kContentPx, &bob_mono_16, tokens::kColorTextMutedRgb, "", LV_TEXT_ALIGN_CENTER);
+  message = text(page, kMarginPx, 156, kContentPx, &bob_mono_16, tokens::kColorTextMutedRgb, "", LV_TEXT_ALIGN_CENTER);
+  for (int i = 0; i < 4; ++i) {
+    text(page, kMarginPx, 184 + i * 21, 100, &bob_mono_16, tokens::kColorTextMutedRgb, kFactTitles[i]);
+    factValues[i] = text(page, kMarginPx + 100, 184 + i * 21, kContentPx - 100, &bob_mono_16, tokens::kColorHudRgb, "", LV_TEXT_ALIGN_RIGHT);
+  }
+  auto& p = powerHold;
+  p.button = button(page, kMarginPx, 274, kContentPx, tokens::kTouchMinDisplayPx, "", nullptr);
+  lv_obj_add_event_cb(p.button.frame, onPower, LV_EVENT_ALL, nullptr);
+  p.fill = box(p.button.frame, 0, 0, 0, tokens::kTouchMinDisplayPx - 2, tokens::kColorTextMutedRgb);
+  lv_obj_move_to_index(p.fill, 0);  // hinter die Beschriftung
 }
 
-void updateHome(const motion_task::Snapshot& m, const sense::BodyAttitude& attitude, bool imu, uint32_t stepMs, bool textDue) {
-  updateSlider(m);
+struct Message {
+  const char* text;
+  uint32_t rgb;
+};
+
+// Eine Zeile Klartext: erst was zu tun ist, dann was fehlt, dann was BOB gerade macht.
+Message statusMessage(const motion_task::Snapshot& m, const i2c_task::Snapshot& s) {
+  constexpr uint32_t kDo = tokens::kColorActiveRgb, kInfo = tokens::kColorTextMutedRgb;
+  if (m.mode == servo::Mode::Estop) return {"FREIGEBEN: LANG HALTEN", kDo};
+  if (m.state == brain::State::Fallen) return {"BITTE AUFSTELLEN", kDo};
+  if (m.mode == servo::Mode::Calibration) return {"AM HANDY BEENDEN", kDo};
+  if (powerHold.pressed || millis() < powerHold.hintUntilMs) return {"KURZ HALTEN", kDo};
+  if (!s.imuFound) return {"LAGESENSOR FEHLT", kDo};
+  if (!s.oledFound) return {"AUGEN FEHLEN", kDo};
+  if (m.gesture >= 0) return {brain::kGestures[m.gesture].title, kInfo};
+  if (m.dryRun) return {"SERVOS SIND STROMLOS", kInfo};
+  if (!m.calibration.complete()) return {"NOCH NICHT KALIBRIERT", kDo};
+  if (m.drive.forward != 0 || m.drive.turnLeft != 0) return {"UNTERWEGS", kInfo};
+  return {"ALLES OK", kInfo};
+}
+
+void updateStatus(const motion_task::Snapshot& m, const i2c_task::Snapshot& s, uint32_t stepMs, bool textDue) {
+  updatePowerHold(m);
+  const auto attitude = sense::bodyAttitude(s.up, m.level);
+  const bool imu = s.imuFound;
   static float travelMm = 0;
   if (m.state == brain::State::Active) travelMm = fmodf(travelMm + m.drive.forward * kFullSpeedMmS * stepMs / 1000, 4000);
   struct Shown {
@@ -279,138 +292,23 @@ void updateHome(const motion_task::Snapshot& m, const sense::BodyAttitude& attit
     modelUs = micros() - startUs;
     lv_obj_invalidate(wireImage);
   }
+  const Message now = statusMessage(m, s);
+  setText(message, now.text);
+  setTextColor(message, now.rgb);
   if (!textDue) return;
-  char t[32];
-  snprintf(t, sizeof(t), imu ? "ROLL %+05.1f" : "ROLL --.-", roll);
-  setText(attitudeLabels[0], t);
-  snprintf(t, sizeof(t), imu ? "NICK %+05.1f" : "NICK --.-", pitch);
-  setText(attitudeLabels[1], t);
-  setText(homeHint, m.mode == servo::Mode::Estop          ? "ERST NOT-HALT FREIGEBEN"
-                    : m.state == brain::State::Fallen     ? "BITTE AUFSTELLEN"
-                    : m.mode == servo::Mode::Calibration  ? "AM HANDY BEENDEN"
-                    : m.dryRun                            ? "SERVOS BLEIBEN STROMLOS"
-                    : !m.calibration.complete()           ? "NOCH NICHT KALIBRIERT"
-                                                          : "ZIEHEN UND KURZ HALTEN");
-}
-
-// ---------- TELEMETRIE ----------
-lv_obj_t *barMarks[servo::kJointCount], *barValues[servo::kJointCount], *factValues[6];
-constexpr const char* kFactTitles[] = {"LAGE", "WLAN", "HANDYS", "STROM", "LAUFZEIT", "SPEICHER"};
-constexpr int kBarWidthPx = 100;
-
-void createTelemetry(lv_obj_t* page) {
-  for (int i = 0; i < servo::kJointCount; ++i) {
-    const int y = i * 21;
-    text(page, kMarginPx, y, 84, &bob_mono_16, tokens::kColorTextMutedRgb, kJointTitles[i]);
-    lv_obj_t* track = box(page, kMarginPx + 86, y + 6, kBarWidthPx, 8, tokens::kColorSurfaceRgb);
-    lv_obj_set_style_border_width(track, 1, 0);
-    lv_obj_set_style_border_color(track, lv_color_hex(tokens::kColorLineRgb), 0);
-    barMarks[i] = box(page, kMarginPx + 86, y + 3, 4, 14, tokens::kColorHudRgb);
-    barValues[i] = text(page, kWidthPx - kMarginPx - 56, y, 56, &bob_mono_16, tokens::kColorHudRgb, "", LV_TEXT_ALIGN_RIGHT);
-  }
-  box(page, kMarginPx, 176, kContentPx, 1, tokens::kColorLineRgb);
-  for (int i = 0; i < 6; ++i) {
-    text(page, kMarginPx, 184 + i * 21, 80, &bob_mono_16, tokens::kColorTextMutedRgb, kFactTitles[i]);
-    factValues[i] = text(page, kMarginPx + 80, 184 + i * 21, kContentPx - 80, &bob_mono_16, tokens::kColorHudRgb, "", LV_TEXT_ALIGN_RIGHT);
-  }
-}
-
-void updateTelemetry(const motion_task::Snapshot& m, const sense::BodyAttitude& attitude, bool imu, bool textDue) {
-  for (int i = 0; i < servo::kJointCount; ++i) {
-    const float lo = i % 2 ? motion::kLiftMinDeg : motion::kHipOutMinDeg, hi = i % 2 ? motion::kLiftMaxDeg : motion::kHipOutMaxDeg;
-    const float u = constrain((servo::jointAngle(m.pose, i) - lo) / (hi - lo), 0.0f, 1.0f);
-    const int x = kMarginPx + 86 + lroundf(u * (kBarWidthPx - 4));
-    if (lv_obj_get_x(barMarks[i]) != x) lv_obj_set_x(barMarks[i], x);
-  }
-  if (!textDue) return;
-  char t[40];
-  for (int i = 0; i < servo::kJointCount; ++i) {
-    snprintf(t, sizeof(t), "%.0f°", servo::jointAngle(m.pose, i));
-    setText(barValues[i], t);
-  }
-  if (imu) snprintf(t, sizeof(t), "R %+.1f N %+.1f", attitude.rollDeg, attitude.pitchDeg);
-  else snprintf(t, sizeof(t), "SENSOR FEHLT");
-  setText(factValues[0], t);
   const auto net = net_task::info();
+  char t[24];
+  if (net.clients > 1) snprintf(t, sizeof(t), "%d VERBUNDEN", net.clients);
+  setText(factValues[0], net.clients > 1 ? t : net.clients ? "VERBUNDEN" : "KEINS");
+  setTextColor(factValues[0], net.clients ? tokens::kColorHudRgb : tokens::kColorTextMutedRgb);
   setText(factValues[1], net.running ? net.ssid : "STARTET");
-  snprintf(t, sizeof(t), "%d", net.clients);
-  setText(factValues[2], t);
-  setText(factValues[3], "EXT");  // der Roboterakku wird nicht gemessen
-  const uint32_t s = millis() / 1000;
-  snprintf(t, sizeof(t), "%lu:%02lu:%02lu", static_cast<unsigned long>(s / 3600), static_cast<unsigned long>(s / 60 % 60), static_cast<unsigned long>(s % 60));
-  setText(factValues[4], t);
-  snprintf(t, sizeof(t), "%u kB FREI", static_cast<unsigned>(ESP.getFreeHeap() >> 10));
-  setText(factValues[5], t);
+  setText(factValues[2], settings.kids ? "KIDS" : motion::kGaits[m.style.gait].title);
+  setText(factValues[3], motion::kMoodTitles[m.style.mood]);
 }
 
-// ---------- AKTION ----------
-Button actionButtons[kActionCount];
-int actionIndex[kActionCount];
-lv_obj_t* actionHint;
-
-void onAction(lv_event_t* event) { send(CommandType::PlayGesture, static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)))); }
-
-void createActions(lv_obj_t* page) {
-  constexpr int kGap = 8, kW = (kContentPx - kGap) / 2, kH = 86;
-  for (int i = 0; i < kActionCount; ++i) {
-    actionIndex[i] = brain::gestureIndex(kActionIds[i]);
-    actionButtons[i] = button(page, kMarginPx + (i % 2) * (kW + kGap), (i / 2) * (kH + kGap), kW, kH, brain::kGestures[actionIndex[i]].title,
-                              onAction, reinterpret_cast<void*>(static_cast<intptr_t>(actionIndex[i])));
-  }
-  actionHint = text(page, kMarginPx, 290, kContentPx, &bob_mono_16, tokens::kColorTextMutedRgb, "", LV_TEXT_ALIGN_CENTER);
-}
-
-void updateActions(const motion_task::Snapshot& m) {
-  const bool ready = m.state == brain::State::Active;
-  for (int i = 0; i < kActionCount; ++i) {
-    setEnabled(actionButtons[i], ready);
-    setActive(actionButtons[i], ready && m.gesture == actionIndex[i]);
-  }
-  setText(actionHint, ready ? "ANTIPPEN" : "ERST EINSCHALTEN");
-}
-
-// ---------- VERBINDEN ----------
-lv_obj_t *qrCode, *connectLabel;
-Button connectToggle;
-bool showSite = false;
-
-void onConnectToggle(lv_event_t*) { showSite = !showSite; }
-
-void createConnect(lv_obj_t* page) {
-  constexpr int kQr = 184, kFrame = kQr + 20;
-  // Heller Rand gehört zum QR-Code, sonst erkennen ihn viele Handys nicht.
-  lv_obj_t* frame = box(page, (kWidthPx - kFrame) / 2, 0, kFrame, kFrame, 0xFFFFFF);
-  qrCode = lv_qrcode_create(frame);
-  lv_qrcode_set_size(qrCode, kQr);
-  lv_qrcode_set_dark_color(qrCode, lv_color_black());
-  lv_qrcode_set_light_color(qrCode, lv_color_white());
-  lv_obj_center(qrCode);
-  connectLabel = text(page, kMarginPx, kFrame + 7, kContentPx, &bob_mono_16, tokens::kColorHudRgb, "WLAN STARTET", LV_TEXT_ALIGN_CENTER);
-  connectToggle = button(page, kMarginPx, 258, kContentPx, tokens::kTouchMinDisplayPx, "", onConnectToggle);
-}
-
-void updateConnect() {
-  static int shown = -1;
-  const auto info = net_task::info();
-  if (!info.running) return;
-  setText(connectToggle.label, showSite ? "ZURÜCK ZU 1: WLAN" : "WEITER ZU 2: SEITE");
-  if (shown == showSite) return;
-  shown = showSite;
-  char code[120], label[96];
-  if (showSite) {
-    snprintf(code, sizeof(code), "%s", info.address);
-    snprintf(label, sizeof(label), "2: SEITE ÖFFNEN\n%s", info.address);
-  } else {
-    snprintf(code, sizeof(code), "WIFI:T:WPA;S:%s;P:%s;;", info.ssid, info.password);
-    snprintf(label, sizeof(label), "1: WLAN %s\n%s", info.ssid, info.password);
-  }
-  lv_qrcode_update(qrCode, code, strlen(code));
-  setText(connectLabel, label);
-}
-
-// ---------- SYSTEM ----------
+// ---------- Mehr ----------
 Button dimmer, brighter, flipButton, kidsButton;
-lv_obj_t *brightnessBars[5], *systemFacts;
+lv_obj_t *brightnessBars[5], *moreFacts;
 
 void settingsChanged() {
   settingsDirty = true;
@@ -437,12 +335,12 @@ void onKids(lv_event_t* event) {
   if ((code == LV_EVENT_SHORT_CLICKED && !settings.kids) || (code == LV_EVENT_LONG_PRESSED && settings.kids)) {
     settings.kids = !settings.kids;
     kids = settings.kids;
-    send(CommandType::SetPeriod, -1, settings.kids ? brain::kKidsPeriodS : brain::kDefaultPeriodS);
+    send(CommandType::SetKids, -1, settings.kids);
     settingsChanged();
   }
 }
 
-void createSystem(lv_obj_t* page) {
+void createMore(lv_obj_t* page) {
   constexpr int kH = tokens::kTouchMinDisplayPx;
   text(page, kMarginPx, 0, kContentPx, &bob_mono_16, tokens::kColorTextMutedRgb, "HELLIGKEIT", LV_TEXT_ALIGN_CENTER);
   dimmer = button(page, kMarginPx, 22, 68, kH, "-", onBrightness, reinterpret_cast<void*>(-1));
@@ -451,10 +349,10 @@ void createSystem(lv_obj_t* page) {
   flipButton = button(page, kMarginPx, 90, kContentPx, kH, "BILD DREHEN", onFlip);
   kidsButton = button(page, kMarginPx, 154, kContentPx, kH, "", nullptr);
   lv_obj_add_event_cb(kidsButton.frame, onKids, LV_EVENT_ALL, nullptr);
-  systemFacts = text(page, kMarginPx, 222, kContentPx, &bob_mono_16, tokens::kColorTextMutedRgb, "", LV_TEXT_ALIGN_CENTER);
+  moreFacts = text(page, kMarginPx, 222, kContentPx, &bob_mono_16, tokens::kColorTextMutedRgb, "", LV_TEXT_ALIGN_CENTER);
 }
 
-void updateSystem(const motion_task::Snapshot& m, bool textDue) {
+void updateMore(const motion_task::Snapshot& m, bool textDue) {
   setEnabled(dimmer, !settings.kids && settings.brightness > 0);
   setEnabled(brighter, !settings.kids && settings.brightness < 4);
   setEnabled(flipButton, !settings.kids);
@@ -464,9 +362,11 @@ void updateSystem(const motion_task::Snapshot& m, bool textDue) {
   if (!textDue) return;
   int confirmed = 0;
   for (const auto& j : m.calibration.joints) confirmed += j.confirmed;
-  char t[120];
-  snprintf(t, sizeof(t), "KALIBRIERT %d VON %d\nAM HANDY EINSTELLEN\n\nBOB %s  V%d.%d", confirmed, servo::kJointCount, FIRMWARE_VERSION, BOARD_REV / 10, BOARD_REV % 10);
-  setText(systemFacts, t);
+  const auto net = net_task::info();
+  char t[160];
+  snprintf(t, sizeof(t), "WLAN %s\nPASSWORT %s\nKALIBRIERT %d VON %d\nBOB %s  V%d.%d", net.running ? net.ssid : "STARTET", net.password, confirmed,
+           servo::kJointCount, FIRMWARE_VERSION, BOARD_REV / 10, BOARD_REV % 10);
+  setText(moreFacts, t);
 }
 
 // ---------- Systemcheck ----------
@@ -513,21 +413,9 @@ void create(bool brownout) {
   stateLabel = text(root, 128, 17, 128, &bob_mono_16, tokens::kColorTextMutedRgb, "", LV_TEXT_ALIGN_RIGHT);
   box(root, kMarginPx, 41, kContentPx, 1, tokens::kColorLineRgb);
 
-  pages = lv_tileview_create(root);
-  lv_obj_set_pos(pages, 0, kPagesTopPx);
-  lv_obj_set_size(pages, kWidthPx, kPagesHeightPx);
-  lv_obj_set_style_bg_opa(pages, LV_OPA_TRANSP, 0);
-  lv_obj_set_scrollbar_mode(pages, LV_SCROLLBAR_MODE_OFF);
-  for (int i = 0; i < kPageCount; ++i) {
-    tiles[i] = lv_tileview_add_tile(pages, i, 0, static_cast<lv_dir_t>((i ? LV_DIR_LEFT : 0) | (i < kPageCount - 1 ? LV_DIR_RIGHT : 0)));
-    lv_obj_set_scrollable(tiles[i], false);
-    dots[i] = box(root, kWidthPx / 2 - kPageCount * 9 + i * 18 + 3, 371, 12, 4, tokens::kColorLineRgb);
-  }
-  createHome(tiles[0]);
-  createTelemetry(tiles[1]);
-  createActions(tiles[2]);
-  createConnect(tiles[3]);
-  createSystem(tiles[4]);
+  for (auto*& p : pages) p = box(root, 0, kPagesTopPx, kWidthPx, kPagesHeightPx, tokens::kColorBackgroundRgb);
+  createStatus(pages[kStatus]);
+  createMore(pages[kMore]);
 
   checkPanel = box(root, 0, kPagesTopPx, kWidthPx, kPagesHeightPx, tokens::kColorBackgroundRgb);
   lv_obj_set_clickable(checkPanel, true);
@@ -535,12 +423,17 @@ void create(bool brownout) {
   for (int i = 0; i < 6; ++i) checkLines[i] = text(checkPanel, 24, 78 + i * 28, 232, &bob_mono_16, tokens::kColorHudRgb, "");
   text(checkPanel, 24, 264, 232, &bob_mono_16, tokens::kColorActiveRgb, brownout ? "AKKU ODER REGLER SCHWACH" : "");
 
-  stopButton = button(root, (kWidthPx - kStopWidthPx) / 2, 386, kStopWidthPx, kStopHeightPx, "", nullptr);
+  stopButton = button(root, kMarginPx, kBottomYPx, kContentPx - kMoreWidthPx - 8, kBottomHeightPx, "", nullptr);
   lv_obj_add_event_cb(stopButton.frame, onStop, LV_EVENT_PRESSED, nullptr);
   lv_obj_add_event_cb(stopButton.frame, onStop, LV_EVENT_LONG_PRESSED, nullptr);
   lv_obj_set_style_bg_color(stopButton.frame, lv_color_hex(tokens::kColorAlarmRgb), LV_STATE_PRESSED);
   lv_obj_set_style_border_color(stopButton.frame, lv_color_hex(tokens::kColorAlarmFillRgb), 0);
   setTextColor(stopButton.label, 0xFFFFFF);
+
+  moreButton = button(root, kWidthPx - kMarginPx - kMoreWidthPx, kBottomYPx, kMoreWidthPx, kBottomHeightPx, "", onMore);
+  extendToEdge(stopButton, false);
+  extendToEdge(moreButton, true);
+  showPage(kStatus);
 
   lv_obj_t* top = lv_layer_top();
   shutterTop = box(top, 0, 0, kWidthPx, 0, 0);
@@ -549,7 +442,6 @@ void create(bool brownout) {
 }
 
 void updatePower(const motion_task::Snapshot& m, const i2c_task::Snapshot& s) {
-  const uint32_t nowMs = millis();
   static brain::State lastState = brain::State::Rest;
   static servo::Mode lastMode = servo::Mode::Off;
   if (m.state != lastState || m.mode != lastMode) {
@@ -566,7 +458,7 @@ void updatePower(const motion_task::Snapshot& m, const i2c_task::Snapshot& s) {
   if (power != Power::Off && shutterGoal == 0) {
     // Am USB (PC) bleibt das Bild hell. Ein reines Ladegerät erkennt der Chip nicht.
     if (HWCDC::isPlugged() || moving || (m.drive.forward != 0 || m.drive.turnLeft != 0 || m.gesture >= 0)) wake();
-    const uint32_t idleMs = nowMs - lastActivityMs;
+    const uint32_t idleMs = millis() - lastActivityMs;  // Zeit erst nach wake() lesen, sonst läuft die Differenz über und das Bild geht aus
     if (idleMs > kOffAfterMs && !busy) shutterGoal = 2;
     else if (idleMs > kDimAfterMs) setPower(Power::Dim);
   }
@@ -593,15 +485,9 @@ void update(uint32_t stepMs) {
   const bool textDue = nowMs - lastTextMs >= kTextPeriodMs;
   if (textDue) lastTextMs = nowMs;
   const int wanted = wantedPage.exchange(-1);
-  if (wanted >= 0 && wanted < kPageCount) lv_tileview_set_tile_by_index(pages, wanted, 0, LV_ANIM_OFF);
+  if (wanted >= 0 && wanted < kPageCount) showPage(wanted);
   if (wanted == kPageCount) startCheck(280);
-  const int page = activePage();
-  static int shownPage = -1;
-  if (page != shownPage) {
-    shownPage = page;
-    setText(titleLabel, kPageTitles[page]);
-    for (int i = 0; i < kPageCount; ++i) setFill(dots[i], i == page ? tokens::kColorHudRgb : tokens::kColorLineRgb);
-  }
+  if (page != kStatus && nowMs - lastActivityMs > kBackToStatusMs) showPage(kStatus);
   if (nowMs - lastShiftMs > kShiftPeriodMs) {
     static int corner = 0;
     lastShiftMs = nowMs;
@@ -612,18 +498,12 @@ void update(uint32_t stepMs) {
   const bool estop = m.mode == servo::Mode::Estop;
   setText(stateLabel, stateText(m));
   setTextColor(stateLabel, estop || m.state == brain::State::Fallen ? tokens::kColorAlarmRgb : m.state == brain::State::Active ? tokens::kColorHudRgb : tokens::kColorTextMutedRgb);
-  setText(stopButton.label, estop ? "HALTEN = FREIGEBEN" : "NOT-HALT");
+  setText(stopButton.label, estop ? "FREIGEBEN" : "NOT-HALT");
   setFill(stopButton.frame, estop ? tokens::kColorLineRgb : tokens::kColorAlarmFillRgb);
 
   updateCheck(m, s);
-  const auto attitude = sense::bodyAttitude(s.up, m.level);
-  switch (page) {
-    case 0: updateHome(m, attitude, s.imuFound, stepMs, textDue); break;
-    case 1: updateTelemetry(m, attitude, s.imuFound, textDue); break;
-    case 2: updateActions(m); break;
-    case 3: updateConnect(); break;
-    case 4: updateSystem(m, textDue); break;
-  }
+  if (page == kStatus) updateStatus(m, s, stepMs, textDue);
+  else updateMore(m, textDue);
 }
 
 void run(void* argument) {
@@ -633,7 +513,7 @@ void run(void* argument) {
   }
   settings = storage::loadDisplaySettings();
   kids = settings.kids;
-  if (settings.kids) send(CommandType::SetPeriod, -1, brain::kKidsPeriodS);
+  if (settings.kids) send(CommandType::SetKids, -1, 1);
   displaySetFlipped(settings.flipped);
   create(argument != nullptr);
   lastActivityMs = millis();
@@ -667,7 +547,7 @@ Stats stats() {
   static uint32_t lastMs = 0, lastFrames = 0;
   const uint32_t nowMs = millis(), frames = displayFrameCount();
   const Stats s{(frames - lastFrames) * 1000.0f / max<uint32_t>(1, nowMs - lastMs), frameWorstUs.exchange(0), modelUs,
-                power == Power::On ? "hell" : power == Power::Dim ? "gedimmt" : "aus"};
+                power == Power::On ? "hell" : power == Power::Dim ? "gedimmt" : "aus", shortTaps};
   lastMs = nowMs;
   lastFrames = frames;
   return s;

@@ -6,14 +6,15 @@
 namespace motion_task {
 
 enum class CommandType : uint8_t {
-  PowerOn, DryRun, PowerOff, SetPeriod, SetLevel, ClearEstop, BeginCalibration, MoveJoint, AllToMount, SetCalibration, PlayGesture
+  PowerOn, DryRun, PowerOff, SetStyle, SetKids, SetLevel, ClearEstop, BeginCalibration, MoveJoint, AllToMount, SetCalibration, PlayGesture
 };
 
 struct Command {
   CommandType type;
   int joint = -1;
   int gesture = -1;
-  float value = 0;  // Winkel in Grad oder Periode in s
+  float value = 0;  // Winkel in Grad, bei SetKids 0 oder 1
+  brain::Style style{};
   sense::Vec3f up{};
   servo::Calibration calibration{};
 };
@@ -26,7 +27,8 @@ struct Snapshot {
   int gesture;  // -1: keine
   float gestureTimeS;
   brain::Drive drive;  // letzter Befehl, null sobald der Totmann greift
-  float periodS;
+  brain::Style style;
+  float gazeLeft, gazeUp;
   sense::Vec3f level;
   motion::Pose pose;
   servo::Pulses pulsesUs;

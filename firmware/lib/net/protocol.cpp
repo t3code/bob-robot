@@ -9,7 +9,10 @@ bool parseDrive(const uint8_t* data, size_t length, brain::Drive& out) {
   auto axis = [&](int i) { return std::max(-1.0f, static_cast<int8_t>(data[i]) / 127.0f); };
   out.forward = axis(2);
   out.turnLeft = axis(3);
-  out.roll = axis(4);
+  // Stick nach rechts: als Neigen geht die rechte Seite tiefer, als Schauen dreht der Körper nach rechts.
+  const bool yaw = data[7] & kButtonYaw;
+  out.roll = yaw ? 0 : axis(4);
+  out.yaw = yaw ? -axis(4) : 0;
   out.pitch = axis(5);
   out.height = std::clamp((data[6] - 128) / 127.0f, -1.0f, 1.0f);
   return true;

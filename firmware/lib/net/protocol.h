@@ -8,9 +8,10 @@
 
 namespace net {
 
-constexpr uint8_t kPacketDrive = 1;  // u8 typ, u8 seq, i8 vor, i8 drehen (links +), i8 roll, i8 nick, u8 höhe, u8 tasten
+constexpr uint8_t kPacketDrive = 1;  // u8 typ, u8 seq, i8 vor, i8 drehen (links +), i8 roll, i8 nick, u8 höhe, u8 tasten (Bit 0: roll dreht den Körper)
 constexpr uint8_t kPacketPing = 2;   // u8 typ, beliebige Daten, kommt unverändert zurück
 constexpr size_t kDrivePacketBytes = 8;
+constexpr uint8_t kButtonYaw = 1;
 constexpr size_t kMaxPingBytes = 8;
 constexpr int kMaxClients = 4;
 

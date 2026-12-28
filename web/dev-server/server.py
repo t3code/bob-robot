@@ -3,7 +3,7 @@
     .tools/venv/Scripts/python web/dev-server/server.py          # http://localhost:8080
     .tools/venv/Scripts/python web/dev-server/server.py --lan    # auch für Handys im Heimnetz erreichbar
 
-Spricht dasselbe Protokoll wie firmware/src/net_task.cpp und bewegt sich nach sim/bob_ref.py.
+Spricht dasselbe Protokoll wie firmware/src/net_task.cpp und bewegt sich nach sim/walker.py und sim/character.py.
 """
 import argparse
 import asyncio
@@ -19,6 +19,9 @@ sys.path[:0] = [str(ROOT / "sim"), str(ROOT / "tools")]
 import bob_ref as ref  # noqa: E402
 import gestures  # noqa: E402
 import build_web  # noqa: E402
+import gen_gaits  # noqa: E402
+from character import MOODS, Character  # noqa: E402
+from walker import Walker  # noqa: E402
 from websockets.asyncio.server import serve  # noqa: E402
 from websockets.datastructures import Headers  # noqa: E402
 from websockets.exceptions import ConnectionClosed  # noqa: E402
@@ -29,22 +32,30 @@ M_OFF, _, M_ACTIVE, M_CALIBRATION, M_ESTOP = range(5)
 JOINTS = [f"{leg.lower()}.{part}" for leg in ref.LEGS for part in ("hip", "lift")]
 PINS = [1, 2, 5, 6, 7, 8, 15, 16]
 DEADMAN_S = 0.4
+GAIT_IDS = [g[0] for g in gen_gaits.GAITS]
+MOOD_IDS = [m[0] for m in gen_gaits.MOODS]
+assert MOOD_IDS == list(MOODS)
 
 
 class Robot:
     def __init__(self, calibrated=True):
         self.state, self.mode, self.dry = REST, M_OFF, False
         self.pose = ref.body_pose(ref.REST)
-        self.since = self.gait_time = 0.0
-        self.period = 1.4
-        self.drive, self.drive_at, self.drive_count = (0.0,) * 5, -1e9, 0
-        self.smooth = [0.0] * 5
+        self.since = 0.0
+        self.style = {"gait": "elegant", "mood": "calm", "amount": 1.0, "speed": 1.0}
+        self.kids = False
+        self.walker, self.character = Walker(self.gait()), Character()
+        self.drive, self.drive_at, self.drive_count = (0.0,) * 6, -1e9, 0      # vor, drehen, roll, nick, Höhe, gier
+        self.smooth = [0.0] * 4
         self.gesture, self.gesture_time = None, 0.0
         self.eyes, self.look = "auto", None
         self.clients, self.owner, self.next_id = {}, 0, 1
         self.calibration = {"version": 1, "joints": {
             name: {"pin": pin, "direction": 1, "trimDeg": 0.0, "usPerDeg": 11.1, "confirmed": calibrated}
             for name, pin in zip(JOINTS, PINS)}}
+
+    def gait(self):
+        return gen_gaits.load(gen_gaits.GAITS[GAIT_IDS.index(self.style["gait"])][2])["params"]
 
     def calibrated(self):
         return all(j["confirmed"] for j in self.calibration["joints"].values())
@@ -65,39 +76,39 @@ class Robot:
                 self.mode, self.dry = M_OFF, False
         elif self.state == ACTIVE:
             fresh = time.monotonic() - self.drive_at < DEADMAN_S
-            target = self.drive if fresh else (0.0,) * 5
-            self.smooth = [a + (b - a) * min(1, dt * 6) for a, b in zip(self.smooth, target)]
-            v, w, roll, pitch, height = self.smooth
+            v, w, *body = self.drive if fresh else (0.0,) * 6
+            self.smooth = [a + (b - a) * min(1, dt * 6) for a, b in zip(self.smooth, body)]
+            roll, pitch, height, yaw = self.smooth
             if self.gesture and (abs(v) + abs(w) > 0.3 or self.gesture_time > gestures.duration(self.gesture)):
                 self.gesture = None
             if self.gesture:
                 self.gesture_time += dt
                 self.pose = gestures.pose(self.gesture, self.gesture_time)
                 return
-            lift = ref.STAND + 14 * height
-            if abs(v) + abs(w) > 0.05:
-                self.gait_time += dt
-                self.pose = ref.gait(self.gait_time, v, w, lift, self.period)
-            else:
-                self.pose = ref.body_pose(lift, 8 * roll, 8 * pitch)
+            mood, amount = self.style["mood"], self.style["amount"]
+            up, r, p, y = self.character.step(dt, mood, amount, self.walker)
+            speed = self.style["speed"] * (1 - (1 - MOODS[mood]["speed"]) * amount)
+            self.pose = self.walker.step(dt, v * speed, w * speed, 12 * height, (up, r + 8 * roll, p + 8 * pitch, y + 12 * yaw))
 
     def telemetry(self, client, slow):
-        _, _, roll, pitch, _ = self.smooth
+        roll, pitch, _, _ = self.smooth
         data = {"t": "s", "st": self.state, "m": self.mode, "dry": int(self.dry), "cal": int(self.calibrated()), "imu": 1,
                 "r": round(8 * roll, 1), "p": round(8 * pitch, 1), "a": [round(a, 1) for leg in ref.LEGS for a in self.pose[leg]],
                 "g": list(gestures.GESTURES).index(self.gesture) if self.gesture else -1, "gt": int(self.gesture_time * 1000),
+                "gait": GAIT_IDS.index(self.style["gait"]), "mood": MOOD_IDS.index(self.style["mood"]), "amt": self.style["amount"], "spd": self.style["speed"], "kid": int(self.kids),
                 "me": 1 if client == self.owner else 0 if self.owner else 2}
         if slow:
             data.update(rssi=-48, up=int(time.monotonic()), heap=170, psram=8100, tick=310, jit=40, err=0, oled=1,
-                        per=self.period, cl=len(self.clients))
+                        cl=len(self.clients))
         return json.dumps(data)
 
     def binary(self, client, data):
         if data and data[0] == 2 and len(data) <= 8:
             return data
         if len(data) == 8 and data[0] == 1 and client == self.owner:
-            *axes, height, _ = struct.unpack("<xx4b2B", data)
-            self.drive = (*(a / 127 for a in axes), (height - 128) / 127)
+            *axes, height, buttons = struct.unpack("<xx4b2B", data)
+            v, w, side, pitch = (a / 127 for a in axes)
+            self.drive = (v, w, 0.0 if buttons & 1 else side, pitch, (height - 128) / 127, -side if buttons & 1 else 0.0)
             self.drive_at = time.monotonic()
             self.drive_count += 1
         return None
@@ -143,8 +154,13 @@ class Robot:
             self.eyes = d["e"]
         elif c == "look":
             self.look = (d["x"], d["y"])
-        elif c == "period":
-            self.period = ref.clamp(d["v"], 1.2, 2.5)
+        elif c == "style":
+            if self.kids and ("gait" in d or "speed" in d):
+                return [(client, self.note("KIDS-Sperre ist an", True))]
+            if d.get("gait", "elegant") in GAIT_IDS and d.get("mood", "off") in MOOD_IDS:
+                self.style.update({k: d[k] for k in ("gait", "mood", "amount", "speed") if k in d})
+                self.style["speed"] = ref.clamp(self.style["speed"], 0.3, 1.0)
+                self.walker.change(self.gait())
         elif c == "level":
             return [(client, self.note("Nulllage gespeichert"))]
         elif c == "cal":

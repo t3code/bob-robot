@@ -1,6 +1,6 @@
 partdown 2
 part "Akkudeckel" {
-  material "PLA"
+  material "PETG"
   color "#33383d"
   made by print(walls: 2, infill: 15)
   or made by print(process: "SLS"), material "PA12"

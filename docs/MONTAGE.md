@@ -15,7 +15,7 @@
 | 10 | Mutter M3 | 4 Hüfte, 4 Knie, 2 Akkudeckel |
 | 8 | M2 × 8 | Hüftservos im Rumpf |
 | 8 | M2 × 12 bis 16 | Knieservos mit Kappe |
-| 8 | M2 × 5 | 4 für den Controller im Deckel, 4 für den Displayrahmen (nicht länger) |
+| 4 | M2 × 5 | Controller im Deckel (nicht länger) |
 
 Dazu die Servohebel (einarmig, 21,7 mm) und Hebelschrauben, die den Servos beiliegen.
 
@@ -29,8 +29,8 @@ Dazu die Servohebel (einarmig, 21,7 mm) und Hebelschrauben, die den Servos beili
 6. **Beingabel aufschieben.** Genauso: gerade aufschieben und zur Servoseite hin drücken, die Welle gleitet durch die Nut. Kugellager hinten eindrücken, M3 × 8 anziehen.
 7. **Strebe und Fuß.** Strebe mit M3 × 20 am Hüftbügel, dann Fuß mit zwei M3 × 16. Schrauben nur so fest, dass sich die Gelenke leicht drehen.
 8. **Servos auf Mitte stellen (1500 µs), erst dann die Hebel** von außen in ihre Taschen drücken und verschrauben. Hüfte dabei rund 20° vom Körper weg, Knie rund 30° nach unten.
-9. **Augen-Display** von oben in die Führung schieben, Pins nach unten. Blende mit Kragen vorn einsetzen, die ohne Kragen hinten, dazu die Heckplatte.
-10. **Deckel.** Controller mit vier M2 × 5 von unten, dann den Displayrahmen auflegen und mit vier M2 × 5 von unten verschrauben. **Wandler einklipsen:** Beide sitzen längs hintereinander auf der Decke über den Zellen, Bauteile nach oben: hinten der große für die Servos (Mini560, 5 V fest, rund 29 × 18 × 5,4 mm, die hohe Spule zur Mitte), vorn der kleine für den Controller (Mini-360, 17 × 11 mm). Erst die Kabel anlöten, dann die Platine schräg unter die zwei festen Haken schieben und auf der anderen Seite herunterdrücken, bis der Klips in der Mitte greift. Er hält bewusst nur knapp, deshalb jede Platine zusätzlich mit einem Tropfen Heißkleber sichern. Zum Lösen den Klips nur ganz leicht nach außen drücken, er kann sonst brechen. Die Servokabel kommen links und rechts daneben aus der Taille und gehen dort durch die Öffnung im Deckel zum Controller hoch. Kabel anschließen, Deckel gerade von oben einsetzen und mit vier M2 von oben verschrauben: vorn M2 × 8, hinten M2 × 6. Nur leicht anziehen.
+9. **Augen-Display** von oben in die Führung schieben, Pins nach unten. Vorn erst den schwarzen Kragenring in das Fenster im Rumpf legen, dann die Blende davor einsetzen und mit kleinen Tropfen Kleber sichern. Hinten erst die Heckplatte, dann die zweite Blende (beide Blenden sind gleich).
+10. **Deckel.** Controller mit vier M2 × 5 von unten, dann den Displayrahmen erst trocken auf die vier konischen Zapfen stecken, danach mit je einem kleinen Tropfen Kleber in den vier Taschen aufkleben. Kein Kleber ans Display. **Wandler einklipsen:** Beide sitzen längs hintereinander auf der Decke über den Zellen, Bauteile nach oben: hinten der große für die Servos (Mini560, 5 V fest, rund 29 × 18 × 5,4 mm, die hohe Spule zur Mitte), vorn der kleine für den Controller (Mini-360, 17 × 11 mm). Erst die Kabel anlöten, dann die Platine schräg unter die zwei festen Haken schieben und auf der anderen Seite herunterdrücken, bis der Klips in der Mitte greift. Er hält bewusst nur knapp, deshalb jede Platine zusätzlich mit einem Tropfen Heißkleber sichern. Zum Lösen den Klips nur ganz leicht nach außen drücken, er kann sonst brechen. Die Servokabel kommen links und rechts daneben aus der Taille und gehen dort durch die Öffnung im Deckel zum Controller hoch. Kabel anschließen, Deckel gerade von oben einsetzen und mit vier M2 von oben verschrauben: vorn M2 × 8, hinten M2 × 6. Nur leicht anziehen.
 11. **Zellen** einzeln von unten einlegen, eine mit Plus nach vorn, eine mit Plus nach hinten (Zeichen außen am Boden beachten: Sie gelten für das hintere Ende). Akkudeckel mit der ebenen Seite flach unter den Boden legen und mit zwei M3 × 10 Senkkopf verschrauben. Zum Ausbau der Hüftservos muss der Akkudeckel ab.
 
 ## Prüfen, bevor Strom anliegt

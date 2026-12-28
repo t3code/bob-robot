@@ -8,7 +8,8 @@ const JOINT_LABELS = ['VL', 'VR', 'HL', 'HR'].flatMap(leg => [leg + ' HÜFTE', l
 const RANGE = [{ min: -12, mount: 20, max: 36 }, { min: -2, mount: 30, max: 65 }];   // Hüfte, Heben
 const PINS = [1, 2, 5, 6, 7, 8, 15, 16, 42];
 
-const S = { st: 0, m: 0, dry: 0, cal: 0, imu: 0, r: 0, p: 0, a: [0, 2, 0, 2, 0, 2, 0, 2], me: 0, g: -1, gt: 0, per: 0 };
+const S = { st: 0, m: 0, dry: 0, cal: 0, imu: 0, r: 0, p: 0, a: [0, 2, 0, 2, 0, 2, 0, 2], me: 0, g: -1, gt: 0, gait: 0, mood: 1, amt: 1, spd: 1, kid: 0 };
+let lookMode = false;
 const shown = { r: 0, p: 0, a: [...S.a] };
 let ws = null, lastMessage = 0, ping = null, calibration = null, joint = 0;
 const online = () => ws && ws.readyState === 1 && performance.now() - lastMessage < 1500;
@@ -88,7 +89,7 @@ function sendDrive() {
   b.setUint8(0, 1); b.setUint8(1, seq = (seq + 1) & 255);
   b.setInt8(2, i8(left.y)); b.setInt8(3, i8(-left.x));       // Stick rechts: rechts herum
   b.setInt8(4, i8(right.x)); b.setInt8(5, i8(-right.y));     // Stick rechts: rechte Seite tiefer, Stick vor: Nase tiefer
-  b.setUint8(6, 128 + Math.round(height.value * 1.27)); b.setUint8(7, 0);
+  b.setUint8(6, 128 + Math.round(height.value * 1.27)); b.setUint8(7, lookMode ? 1 : 0);
   ws.send(b.buffer);
 }
 setInterval(sendDrive, 40);
@@ -115,11 +116,11 @@ function refresh() {
   const p = $('power'); p.disabled = !mine() || S.st === FALLEN;
   p.textContent = estop ? 'FREIGEBEN' : S.m === M_CALIBRATION || S.st !== REST ? 'AUS' : S.cal ? 'AN' : 'TROCKENLAUF';
   $('take').hidden = !on || S.me === 1; $('take').textContent = S.me === 2 ? 'STEUERUNG ÜBERNEHMEN' : 'STEUERUNG ANFRAGEN';
-  const t = tempoIndex(); $('tempo').disabled = !mine(); $('tempo').setAttribute('aria-label', 'Tempo ' + (t + 1) + ' von 3'); $('tempo').querySelectorAll('i').forEach((bar, i) => bar.classList.toggle('on', i <= t));
+  const t = tempoIndex(); $('tempo').disabled = !mine() || !!S.kid; $('tempo').setAttribute('aria-label', 'Tempo ' + (t + 1) + ' von 3'); $('tempo').querySelectorAll('i').forEach((bar, i) => bar.classList.toggle('on', i <= t));
   document.querySelectorAll('[data-gesture]').forEach(b => { b.disabled = !drive; b.setAttribute('aria-pressed', S.g >= 0 && GESTURES[S.g][0] === b.dataset.gesture); });
   $('gestureHint').textContent = drive ? 'Antippen, BOB macht es im Stehen. Loslaufen bricht ab.' : 'Erst BOB einschalten, dann gehen die Gesten.';
   document.querySelectorAll('#eyeGrid button').forEach(b => { b.disabled = !mine(); b.setAttribute('aria-pressed', b.dataset.eyes === chosenEyes); });
-  if (!$('panel').hidden) { telemetry(); calibrationView(); }
+  if (!$('panel').hidden) { styleView(); telemetry(); calibrationView(); }
 }
 function onTelemetry(before) {
   if (before.m !== S.m && S.m === M_ESTOP) { Sound.beep(300, 200); if (navigator.vibrate) navigator.vibrate(120); }
@@ -129,7 +130,7 @@ function onTelemetry(before) {
     const from = before.g === S.g && before.gt <= S.gt ? before.gt : -1;
     for (const [ms, ...notes] of GESTURES[S.g][2]) if (ms > from && ms <= S.gt) Sound.beep(...notes);
   }
-  if (before.st !== S.st || before.m !== S.m || before.me !== S.me || before.per !== S.per || before.g !== S.g) refresh();
+  if (before.st !== S.st || before.m !== S.m || before.me !== S.me || before.g !== S.g || ['gait', 'mood', 'amt', 'spd', 'kid'].some(k => before[k] !== S[k])) refresh();
 }
 let lastFrame = 0;
 (function frame(now) {
@@ -149,9 +150,34 @@ click('power', () => {
   send({ c: S.cal ? 'on' : 'dry' });
 });
 click('take', () => send({ c: 'take' }));
-const TEMPO_S = [2.2, 1.7, 1.4];   // Schrittperiode, ein Balken ist ruhig
-function tempoIndex() { return TEMPO_S.reduce((best, s, i) => Math.abs(s - S.per) < Math.abs(TEMPO_S[best] - S.per) ? i : best, 0); }
-click('tempo', () => { S.per = TEMPO_S[(tempoIndex() + 1) % 3]; send({ c: 'period', v: S.per }); refresh(); });
+const TEMPO = [.5, .75, 1];   // Anteil vom Tempo der Gangart, ein Balken ist ruhig
+function tempoIndex() { return TEMPO.reduce((best, s, i) => Math.abs(s - S.spd) < Math.abs(TEMPO[best] - S.spd) ? i : best, 0); }
+click('tempo', () => { S.spd = TEMPO[(tempoIndex() + 1) % 3]; send({ c: 'style', speed: S.spd }); refresh(); });
+$('lookMode').addEventListener('pointerdown', e => e.stopPropagation());   // der Stick darunter soll nicht anspringen
+click('lookMode', () => { lookMode = !lookMode; $('lookMode').setAttribute('aria-pressed', lookMode); $('stickR').querySelector('.hint').textContent = lookMode ? 'DREHEN' : 'NEIGEN'; });
+
+/* ---------- Gangart und Charakter ---------- */
+GAITS.forEach(([id, title, text, speed], i) => {
+  const b = document.createElement('button'), info = document.createElement('small'); b.dataset.gait = id; info.textContent = `${text}, rund ${speed} mm/s`; b.append(title, info);
+  b.addEventListener('click', () => { S.gait = i; send({ c: 'style', gait: id }); Sound.beep(1200); refresh(); }); $('gaitGrid').append(b);
+});
+MOODS.forEach(([id, title], i) => {
+  const b = document.createElement('button'); b.textContent = title; b.dataset.mood = id;
+  b.addEventListener('click', () => { S.mood = i; send({ c: 'style', mood: id }); Sound.beep(1200); refresh(); }); $('moodGrid').append(b);
+});
+for (const [id, key, field] of [['speed', 'speed', 'spd'], ['amount', 'amount', 'amt']]) {
+  $(id).addEventListener('input', e => { $(id + 'Out').textContent = e.target.value + ' %'; });
+  $(id).addEventListener('change', e => { S[field] = e.target.value / 100; send({ c: 'style', [key]: S[field] }); refresh(); });
+}
+const MOOD_TEXT = ['BOB macht nur, was du steuerst.', 'Atmet leicht und schaut sich ab und zu um.', 'Schaut oft umher und legt sich in die Kurve.', 'Federt beim Laufen und trägt die Nase hoch.', 'Duckt sich, läuft langsamer und schaut nach unten.'];
+function styleView() {
+  if ($('gait').hidden) return;
+  document.querySelectorAll('#gaitGrid button').forEach((b, i) => { b.disabled = !mine() || !!S.kid; b.setAttribute('aria-pressed', S.kid ? i === 0 : i === S.gait); });
+  document.querySelectorAll('#moodGrid button').forEach((b, i) => { b.disabled = !mine(); b.setAttribute('aria-pressed', i === S.mood); });
+  $('speed').disabled = !mine() || !!S.kid; $('amount').disabled = !mine() || S.mood === 0;
+  for (const [id, field] of [['speed', 'spd'], ['amount', 'amt']]) if (!$(id).matches(':active')) { $(id).value = Math.round(S[field] * 100); $(id + 'Out').textContent = $(id).value + ' %'; }
+  $('styleHint').textContent = (S.kid ? 'KIDS-Sperre ist an: BOB läuft ruhig und langsam. ' : '') + MOOD_TEXT[S.mood];
+}
 
 /* ---------- Gesten und Augen ---------- */
 function gestureButton(parent, id, extra) {
@@ -188,7 +214,7 @@ function openPage(name) {
   if (name === 'calibration') send({ c: 'cal', op: 'get' });
   refresh();
 }
-click('menu', () => openPage('gestures')); click('close', () => openPage(null));
+click('menu', () => openPage('gait')); click('close', () => openPage(null));
 document.querySelectorAll('nav [data-page]').forEach(b => b.addEventListener('click', () => openPage(b.dataset.page)));
 click('sound', e => e.target.setAttribute('aria-pressed', Sound.toggle())); $('sound').setAttribute('aria-pressed', Sound.on);
 click('level', () => send({ c: 'level' }));
@@ -197,7 +223,7 @@ JOINTS.forEach((_, i) => { const d = document.createElement('div'); d.className 
 function telemetry() {
   if ($('telemetry').hidden) return;
   [...$('bars').children].forEach((d, i) => { const r = RANGE[i % 2]; d.querySelector('b').style.left = Math.max(0, Math.min(100, (S.a[i] - r.min) / (r.max - r.min) * 100)) + '%'; d.lastChild.textContent = S.a[i].toFixed(1) + '°'; });
-  const facts = { ZUSTAND: stateText() || 'GETRENNT', KALIBRIERT: S.cal ? 'JA' : 'NEIN', LAGESENSOR: S.imu ? `ROLL ${S.r}° NICK ${S.p}°` : 'FEHLT', 'AUGEN-OLED': S.oled ? 'OK' : 'FEHLT', AKKU: 'EXT (nicht gemessen)', WLAN: S.rssi ? S.rssi + ' dBm' : '–', HANDYS: S.cl ?? '–', LAUFZEIT: S.up == null ? '–' : Math.floor(S.up / 60) + ' min', SPEICHER: S.heap == null ? '–' : `${S.heap} kB / ${S.psram} kB`, 'TAKT 50 HZ': S.tick == null ? '–' : `max. ${S.tick} µs, Abw. ${S.jit} µs`.replace(/µ/g, 'u'), BUSFEHLER: S.err ?? '–' };
+  const facts = { ZUSTAND: stateText() || 'GETRENNT', KALIBRIERT: S.cal ? 'JA' : 'NEIN', GANG: `${GAITS[S.kid ? 0 : S.gait][1]}, ${S.kid ? 60 : Math.round(S.spd * 100)} %`, CHARAKTER: MOODS[S.mood][1], LAGESENSOR: S.imu ? `ROLL ${S.r}° NICK ${S.p}°` : 'FEHLT', 'AUGEN-OLED': S.oled ? 'OK' : 'FEHLT', AKKU: 'EXT (nicht gemessen)', WLAN: S.rssi ? S.rssi + ' dBm' : '–', HANDYS: S.cl ?? '–', LAUFZEIT: S.up == null ? '–' : Math.floor(S.up / 60) + ' min', SPEICHER: S.heap == null ? '–' : `${S.heap} kB / ${S.psram} kB`, 'TAKT 50 HZ': S.tick == null ? '–' : `max. ${S.tick} µs, Abw. ${S.jit} µs`.replace(/µ/g, 'u'), BUSFEHLER: S.err ?? '–' };
   $('facts').replaceChildren(...Object.entries(facts).flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
 }
 

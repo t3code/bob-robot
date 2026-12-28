@@ -27,7 +27,7 @@
       <canvas id="gl"></canvas><canvas id="hud"></canvas>
       <button id="take" hidden>STEUERUNG ÜBERNEHMEN</button>
     </div>
-    <div id="stickR" class="stick" aria-label="Körper neigen"><span class="hint">NEIGEN</span><i class="base"><b></b></i></div>
+    <div id="stickR" class="stick" aria-label="Körper neigen"><span class="hint">NEIGEN</span><button id="lookMode" aria-pressed="false">SCHAUEN</button><i class="base"><b></b></i></div>
     <label id="heightBox"><span>HÖHE</span><input id="height" type="range" min="-100" max="100" value="0" aria-label="Körperhöhe"></label>
   </main>
 
@@ -40,9 +40,22 @@
 
   <section id="panel" hidden>
     <nav>
-      <button data-page="gestures">GESTEN</button><button data-page="eyes">AUGEN</button><button data-page="telemetry">TELEMETRIE</button><button data-page="calibration">KALIBRIERUNG</button><button data-page="settings">EINSTELLUNGEN</button>
+      <button data-page="gait">GANG</button><button data-page="gestures">GESTEN</button><button data-page="eyes">AUGEN</button><button data-page="telemetry">TELEMETRIE</button><button data-page="calibration">KALIBRIERUNG</button><button data-page="settings">EINSTELLUNGEN</button>
       <span class="grow"></span><button id="close">ZURÜCK</button>
     </nav>
+    <div class="page" id="gait">
+      <div class="col">
+        <h2>GANGART</h2>
+        <div id="gaitGrid"></div>
+        <label class="slide"><span>TEMPO</span><input id="speed" type="range" min="30" max="100" step="5"><output id="speedOut"></output></label>
+      </div>
+      <div class="col">
+        <h2>CHARAKTER</h2>
+        <div class="grid" id="moodGrid"></div>
+        <label class="slide"><span>STÄRKE</span><input id="amount" type="range" min="0" max="100" step="10"><output id="amountOut"></output></label>
+        <p id="styleHint"></p>
+      </div>
+    </div>
     <div class="page" id="gestures"><p id="gestureHint"></p><div class="grid" id="gestureGrid"></div></div>
     <div class="page" id="eyes">
       <div class="grid" id="eyeGrid"></div>
@@ -71,7 +84,7 @@
     <div class="page" id="settings">
       <div class="row"><button id="sound" aria-pressed="true">TÖNE</button><button id="level">NULLLAGE SPEICHERN</button></div>
       <p>Nulllage: BOB steht auf ebenem Boden und bewegt sich nicht. Danach zeigt der Horizont dort 0 Grad.</p>
-      <p>Linker Daumen: laufen und drehen. Rechter Daumen: Körper neigen, beim Loslassen federt er zurück.</p>
+      <p>Linker Daumen: laufen und drehen. Rechter Daumen: Körper neigen, auch beim Laufen. Mit SCHAUEN dreht er sich stattdessen nach links und rechts, die Füße bleiben stehen.</p>
       <p>An den Beinen gibt es Quetschstellen. Kinder steuern nur unter Aufsicht.</p>
       <p>NOT-HALT macht alle Servos sofort stromlos, BOB sackt dann zusammen. Ganz aus ist er erst am Schalter des Akkus.</p>
     </div>

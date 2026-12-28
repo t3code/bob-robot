@@ -18,12 +18,32 @@ Vierbeiniger Desktop-Roboter, 8 Servos, ESP32-S3 mit AMOLED-Touchdisplay, OLED-A
 9. Locker und kurz antworten. Bei einer Frage nur antworten und nichts ändern. Genau das umsetzen, was gesagt wurde, weitere Ideen nur kurz nennen.
 10. Seit dem 27.12.2026 wird nur noch hier entwickelt. Stand davor: erster Git-Commit (lokal auch `archiv/`). Der Name ist **BOB**, auch wenn das Übergabepaket „Laufroboter“ sagt.
 
+## Aktueller Stand (28.12.2026)
+
+Bei Änderungen am Stand hier mitpflegen.
+
+- **Firmware 0.7:** Phasen 0 bis 7 sind in Software fertig, alle Prüfungen in `tools/ci.py` grün. **Phase 8 erst nach Freigabe des Nutzers beginnen.**
+- **Am echten Roboter ungeprüft:** Servos (nicht angeschlossen, nicht kalibriert), Laufen, Gesten. Auch die schnelleren Display-Tasten hat noch kein Finger bestätigt: MEHR rund zehnmal antippen.
+- **Board:** V1.1 an COM14, Seriennummer in `board.local` (nie committen). Andere ESP32 am PC (COM6, COM10, COM34) nie flashen.
+- **Druck:** alles PETG, nur die Sohlen TPU. Der weiße Rumpf ist gedruckt und brauchbar. Displayrahmen und Beingabeln sind auf Wunsch schwarz (Platte 5).
+- **Zuletzt am Modell geändert:** Der Kragen der vorderen Blende ist ein eigener flacher Ring. Der Displayrahmen wird auf vier konische Zapfen am Deckel geklebt statt geschraubt. Deckel und Rahmen müssen beide aus dieser Version sein (Platte 1 und 5). Die geänderten Platten wurden noch nicht in Bambu Studio geöffnet.
+
+**Wartet auf eine Antwort des Nutzers:**
+- Schraubstelle der Hüftservos im Rumpf: 2 mm dicker geht nicht, unter der Mutter sind nur 1,4 mm bis zum Servo. Vorschlag: Wand 1,5 statt 1,0 mm (M3 × 8 bleibt), oder M3-Einschmelzmutter. Hilft erst bei einem neuen Rumpf. Noch nichts geändert.
+- Displayrahmen und Beingabeln auch im 3D-Modell schwarz färben?
+
+**Werkzeug für Modell und Platten** (nur lokal, nicht im Git):
+- `.tmp/modell/project` ist die Arbeitskopie des Bauplans. Vor einer Änderung mit dem Artefakt vergleichen (`get_artifact`, `list_files`, `read_file`), danach mit `publish_files` (`mode: patch`, `base_version`) aktualisieren.
+- `bash .tmp/cad.sh <absoluter Projektpfad>` baut und prüft (rund 35 s), dazu `--gap a:b`, `--stl F --body B --on-bed`, `--step F --body B`, `--picture F`, `--checked all`, `--final`. Exporte parallel nur mit eigenen Kopien des Projektordners.
+- `.tmp/swap.py` tauscht ein Teil auf einer Druckplatte aus, `.tmp/merge.py` verschiebt Teile zwischen Platten.
+- Danach `model/bauplan`, `model/cad`, `model/step`, `druck/`, Doku und die Version unten abgleichen. Der Nutzer kommentiert auch direkt am Modell, dort antworten.
+
 ## 3D-Modell
 
 Artefakt „Vierbeiniger Laufroboter“ (Typ 3D Builds): https://claude.ai/artifact/NK1aX8fTg9H4kYTocgDSzK
 
 - **Wunsch des Nutzers, bitte erhalten:** Er bearbeitet das Modell im Browser: Teile anklicken, sagen, was sich ändern soll, Gelenke bewegen, messen. Nicht in ein anderes CAD-Format umziehen, keinen eigenen 3D-Betrachter bauen, immer dasselbe Artefakt aktualisieren.
-- Vor jeder Änderung den aktuellen Stand lesen, denn er ändert auch direkt dort. Klappt der Zugriff nicht, das sagen. Es ist nur mit dem claude.ai-Konto des Nutzers erreichbar, dem es gehört. Bei „not found“ ist das falsche Konto angemeldet. Letzter Abgleich mit `model/bauplan/`: 27.12.2026, Version `1798389242-b7a9`, identisch.
+- Vor jeder Änderung den aktuellen Stand lesen, denn er ändert auch direkt dort. Klappt der Zugriff nicht, das sagen. Es ist nur mit dem claude.ai-Konto des Nutzers erreichbar, dem es gehört. Bei „not found“ ist das falsche Konto angemeldet. Letzter Abgleich mit `model/bauplan/`: 28.12.2026, Version `1798424295-6eef`, Bauteile identisch.
 - `model/bauplan/` ist eine Sicherung des Bauplans, maßgeblich ist das Artefakt.
 - Ändern sich Beinlängen, Gelenkpunkte, Drehbereiche oder Massen, müssen `model/kinematics.json`, Netze, Drahtmodell, `sim/bob.xml`, `sim/bob_ref.py` und `firmware/lib/motion/geometry.h` nachgezogen werden, danach `sim/make_vectors.py`, `tools/gen_gestures.py` und `tools/ci.py`. Bei Klipsen, Radien oder Deckel nicht.
 
@@ -41,6 +61,8 @@ Artefakt „Vierbeiniger Laufroboter“ (Typ 3D Builds): https://claude.ai/artif
 | `sim/bob_ref.py` | Referenz: Kinematik, Gang, Hula, Einschalten, Ausschalten |
 | `sim/run.py` | Prüft alle Bewegungen, mit `--view walk` live |
 | `sim/reference_vectors.json` | Prüfwerte für die C++-Portierung |
+| `sim/walker.py`, `sim/lab.py` | Laufkern mit Fußplanung (Referenz für `lib/motion/walker`) und Prüfstand mit Servomodell und Zufallswelten |
+| `studio/` | Bewegungsstudio im Browser: Optimierer (CMA-ES), Vergleich, selbst fahren, Duell. Chat des Nutzers steht in `.tmp/studio/chat.jsonl`, mitlesen und antworten mit `studio/say.py`. Gespeicherte Gangarten in `studio/gaits/` |
 
 ## Hardware
 
@@ -225,6 +247,13 @@ Eigene Engine, prozedural statt Bitmaps: zwei abgerundete Rechtecke mit Paramete
 - Immer aktiv: zufälliges Blinzeln (2–6 s), kleine Blicksprünge, Blick folgt dem Joystick und eilt der Bewegung etwa 150 ms voraus.
 - Pixel leicht wandern lassen gegen Einbrennen.
 
+### Gangarten und Charakter
+
+- Die Firmware läuft mit `lib/motion/walker` (Port von `sim/walker.py`, Prüfwerte `sim/walker_vectors.json`). Gangarten ELEGANT, ZÜGIG, FLOTT, SPRINT kommen aus `studio/gaits/*.json`. Nach Änderungen dort `tools/gen_gaits.py` ausführen, nach Änderungen am Laufkern `sim/make_vectors.py`.
+- Der Charakter (`sim/character.py`, `lib/motion/character`) legt sich nur über Körperhöhe, Neigung und Blick, nie über die Schritte: AUS, RUHIG, NEUGIERIG, FRÖHLICH, SCHÜCHTERN, Stärke 0–100 %.
+- Handy: `{"c":"style","gait":id,"mood":id,"amount":0..1,"speed":0.3..1}`, jedes Feld einzeln möglich. Konsole: `style <gang> <charakter> [staerke] [tempo]`. KIDS läuft immer mit ELEGANT bei 60 % und sperrt Gang und Tempo.
+- FLOTT und SPRINT verlangen mehr Servotempo als die Firmware-Grenze von 300°/s zulässt. Werte erst nach der Messung echter Servos anpassen.
+
 ## Look: futuristisches Militär-Cockpit
 
 Gemeint ist die Optik eines Cockpits oder Feldgeräts: HUD-Linien, Telemetrie, Schablonenschrift, abgeschnittene Ecken. **Keine Waffen, keine Fadenkreuze, keine Ziele, keine echten Abzeichen oder Marken.** Es bleibt ein freundlicher Roboter für Kinder.
@@ -269,25 +298,22 @@ Eine Seite, ohne Framework und ohne CDN, zusammen unter 250 kB gzip. **Querforma
 - Töne macht das Handy per WebAudio (Servosurren, Piepser), der Roboter hat keinen Lautsprecher. Erst nach dem ersten Antippen möglich, abschaltbar.
 - Über `http://` sperren Handys den Lagesensor, das ist also keine Grundfunktion. Vibration nur, wo vorhanden. Gamepad-API als Extra.
 
-**Verbindung:** Der Roboter macht ein eigenes WLAN `BOB-XXXX` (WPA2, Passwort beim ersten Start erzeugt und als QR-Code auf dem Display) mit Captive Portal. Heim-WLAN optional, dann `bob.local`.
+**Verbindung:** Der Roboter macht ein eigenes WLAN `BOB-XXXX` (WPA2, Passwort beim ersten Start erzeugt und auf dem Display unter MEHR als Text) mit Captive Portal. Heim-WLAN optional, dann `bob.local`.
 
 **WebSocket `/ws`:** Steuerung binär mit 25 Hz, der Rest JSON.
-- Steuerpaket: `u8 typ, u8 seq, i8 vor, i8 drehen, i8 roll, i8 nick, u8 höhe, u8 tasten`. Nur das neueste zählt, keine Warteschlange.
+- Steuerpaket: `u8 typ, u8 seq, i8 vor, i8 drehen, i8 roll, i8 nick, u8 höhe, u8 tasten` (Bit 0: der rechte Stick dreht den Körper, statt ihn zu neigen). Nur das neueste zählt, keine Warteschlange.
 - Telemetrie zum Handy mit 15 Hz: Zustand, Modus, 8 Winkel, Roll, Nick, RSSI, Fehler.
 - Nur **ein** Handy steuert, weitere schauen zu und können die Übergabe anfragen.
 - Alle Eingaben prüfen und begrenzen, auch Dateiuploads aus dem Studio.
 
 ### Display auf dem Roboter (280 × 456, Hochformat, LVGL)
 
-Wischen zwischen den Seiten, Tasten mindestens 56 px hoch. Ausrichtung um 180° drehbar.
+Wunsch des Nutzers (27.12.2026): **ein aufgeräumter Status-Screen**, kein Wischen, Unterseiten nur als Taste und nur, wenn sie wirklich nötig sind. Keine Gesten und kein QR-Code am Display, das macht das Handy.
 
-1. **HOME:** Drahtmodell als künstlicher Horizont (`bob_wire.h`), Zustand, Modus, großer Schieber **AN / AUS** (halten zum Bestätigen)
-2. **TELEMETRIE:** acht Winkel als Balken, Roll/Nick, WLAN, verbundene Handys, Strom „EXT“ oder Messwert, Laufzeit
-3. **AKTION:** sechs Gesten, auch ohne Handy nutzbar
-4. **VERBINDEN:** QR-Code fürs WLAN und für die Seite
-5. **SYSTEM:** Helligkeit, Drehung, KIDS-Sperre, Kalibrierung, Version
+- **STATUS:** Drahtmodell als künstlicher Horizont (`bob_wire.h`), eine Zeile Klartext (was zu tun ist oder fehlt), Handy, WLAN, Gang, Charakter, Taste **EIN-/AUSSCHALTEN** (0,6 s halten)
+- **MEHR:** Helligkeit, Bild drehen, KIDS-Sperre, WLAN-Name und Passwort als Text, Kalibrierstand, Version. Springt nach 60 s zurück
 
-NOT-HALT ist auf jeder Seite erreichbar. Nach 30 s dimmen, bei Bewegung oder Berührung aufwachen. Statische Elemente leicht verschieben (AMOLED). Falls das Drahtmodell unter 20 fps fällt: nur `base` und die Beine mit den längsten Linien zeichnen.
+NOT-HALT ist immer an derselben Stelle erreichbar. Tasten mindestens 56 px hoch. Am PC-USB bleibt das Bild an, sonst nach 5 min gedimmt (noch lesbar), nach 30 min in Ruhe aus. Bewegung oder Berührung weckt. Statische Elemente leicht verschieben (AMOLED).
 
 ## Kalibrierung (Assistent am Handy)
 
@@ -330,6 +356,7 @@ pip install mujoco numpy
 python sim/run.py              # Bewegungen prüfen
 python sim/run.py --view hula  # live ansehen
 python sim/make_vectors.py     # Prüfwerte neu erzeugen
+python studio/server.py        # Bewegungsstudio: http://localhost:8090
 ```
 
 ## Regeln für guten Code hier

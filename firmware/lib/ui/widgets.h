@@ -16,7 +16,8 @@ struct Button {
   lv_obj_t* frame;
   lv_obj_t* label;
 };
-Button button(lv_obj_t* parent, int x, int y, int w, int h, const char* content, lv_event_cb_t onClick, void* user = nullptr);
+// Löst beim Berühren aus, nicht erst beim Loslassen: fühlt sich direkt an.
+Button button(lv_obj_t* parent, int x, int y, int w, int h, const char* content, lv_event_cb_t onPress, void* user = nullptr);
 
 // Ändern nur, wenn nötig: jeder LVGL-Setter löst sonst ein Neuzeichnen aus.
 void setText(lv_obj_t* label, const char* content);

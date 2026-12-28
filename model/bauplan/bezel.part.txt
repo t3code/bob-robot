@@ -1,6 +1,6 @@
 partdown 2
 part "Displayrahmen" {
-  material "PLA"
+  material "PETG"
   color "#33383d"
   made by print(walls: 2, infill: 15)
   or made by print(process: "SLS"), material "PA12"
@@ -63,11 +63,22 @@ part "Displayrahmen" {
   // Kehle rund um den Feldboden
   param floor_r: length = 0.2 in 0.1..0.3 "Radius rund um den Feldboden"
   floor_soft = fillet(edges(floor_right, vent_right) + edges(floor_left, vent_left) + edges(floor_right, vent_soft) + edges(floor_left, vent_soft), floor_r)
-  // Vier Schrauben M2 x 5 von unten durch den Deckel, sie schneiden ihr Gewinde selbst
-  param tap_d: length = 1.7 in 1.5..2 "Loch für die M2-Schrauben"
-  param tap_h: length = 2.8 in 2.4..2.9 "Tiefe der Löcher"
-  sketch tap_plan on xy(tap_h) { taps = repeat(circle(d: tap_d), at: grid(center: [0, 0], count: [2, 2], step: [34.2, 39.6])) }
-  taps = cut(tap_plan, depth: tap_h + 1)
+  // Vier konische Taschen für die Zapfen am Deckel, ringsum 0,2 mm und oben 0,3 mm Luft für den Kleber
+  param socket_d: length = 3.6 in 3.2..3.8 "Durchmesser der Taschen unten"
+  param socket_tip: length = 2 in 1.6..2.4 "Durchmesser der Taschen oben"
+  param socket_h: length = 2.5 in 1.8..2.6 "Tiefe der Taschen"
+  sketch socket_0_low on xy(0) { socket = circle(d: socket_d, center: [17.4, 19.5]) }
+  sketch socket_0_high on xy(socket_h) { socket = circle(d: socket_tip, center: [17.4, 19.5]) }
+  socket_0 = cut(loft: [socket_0_low, socket_0_high])
+  sketch socket_1_low on xy(0) { socket = circle(d: socket_d, center: [-17.4, 19.5]) }
+  sketch socket_1_high on xy(socket_h) { socket = circle(d: socket_tip, center: [-17.4, 19.5]) }
+  socket_1 = cut(loft: [socket_1_low, socket_1_high])
+  sketch socket_2_low on xy(0) { socket = circle(d: socket_d, center: [17.4, -19.5]) }
+  sketch socket_2_high on xy(socket_h) { socket = circle(d: socket_tip, center: [17.4, -19.5]) }
+  socket_2 = cut(loft: [socket_2_low, socket_2_high])
+  sketch socket_3_low on xy(0) { socket = circle(d: socket_d, center: [-17.4, -19.5]) }
+  sketch socket_3_high on xy(socket_h) { socket = circle(d: socket_tip, center: [-17.4, -19.5]) }
+  socket_3 = cut(loft: [socket_3_low, socket_3_high])
   // Ausschnitt für das Display
   // Die Ecken haben denselben Mittelpunkt wie die des Displays (Radius 3,7), so ist der Spalt rundherum gleich
   sketch window_plan on xy(-1) { window = rect(29.12 + 2 * gap, 44 + 2 * gap, corner: 3.7 + gap) }

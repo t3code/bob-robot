@@ -3,6 +3,7 @@
 #include <WString.h>
 
 #include "attitude.h"
+#include "brain.h"
 #include "calibration.h"
 
 namespace storage {
@@ -19,6 +20,8 @@ struct DisplaySettings {
 };
 DisplaySettings loadDisplaySettings();
 void saveDisplaySettings(const DisplaySettings& settings);
+brain::Style loadStyle();
+void saveStyle(const brain::Style& style);
 int loadEyeRaisePx();  // so viele Pixel sitzen die Augen über der Displaymitte
 void saveEyeRaisePx(int px);
 String wifiPassword();  // beim ersten Aufruf erzeugt. WLAN muss laufen, sonst fehlt dem Zufall die Rauschquelle

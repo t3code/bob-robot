@@ -71,7 +71,8 @@ bool execute(brain::Brain& b, servo::Controller& c, const motion_task::Command& 
     case Type::PowerOn: return b.powerOn(c, false);
     case Type::DryRun: return b.powerOn(c, true);
     case Type::PowerOff: b.powerOff(c); return true;
-    case Type::SetPeriod: b.setPeriod(command.value); return true;
+    case Type::SetStyle: b.setStyle(command.style); return true;
+    case Type::SetKids: b.setKids(command.value > 0); return true;
     case Type::SetLevel: b.setLevel(command.up); return true;
     case Type::ClearEstop: return c.clearEstop();
     case Type::BeginCalibration: return c.beginCalibration();
@@ -134,7 +135,9 @@ void run(void* argument) {
     state.gesture = brain.gesture();
     state.gestureTimeS = brain.gestureTimeS();
     state.drive = brain.command();
-    state.periodS = brain.periodS();
+    state.style = brain.style();
+    state.gazeLeft = brain.gazeLeft();
+    state.gazeUp = brain.gazeUp();
     state.level = brain.level();
     state.pose = controller.pose();
     state.pulsesUs = pulses;

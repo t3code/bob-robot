@@ -68,12 +68,15 @@ void test_matches_reference() {
   printf("Größte Abweichung der Gesten: %.4f Grad\n", worst);
 }
 
+constexpr float kCharacterFadeS = 1;  // Atmen klingt aus, erst dann beginnt die Geste
+
 void test_every_gesture_plays_and_ends_standing() {
   Robot r;
+  r.brain.setStyle({0, motion::kMoodOff, 1, 1});  // Atmen würde die Endpose verwischen
   for (int g = 0; g < kGestureCount; ++g) {
     TEST_ASSERT_TRUE(r.brain.playGesture(g));
     TEST_ASSERT_FALSE(r.brain.playGesture(g));  // läuft schon eine
-    r.run(0.1f);
+    r.run(0.1f + kCharacterFadeS);
     TEST_ASSERT_EQUAL(g, r.brain.gesture());
     r.run(gestureDurationS(kGestures[g]) + 0.1f);
     TEST_ASSERT_EQUAL(-1, r.brain.gesture());
@@ -89,7 +92,7 @@ void test_waits_for_walk_to_end() {
   TEST_ASSERT_TRUE(r.brain.playGesture(0));
   r.run(0.1f, &centered);
   TEST_ASSERT_EQUAL(-1, r.brain.gesture());
-  r.run(1.5f, &centered);
+  r.run(3, &centered);  // Füße hinsetzen, Charakter ausblenden
   TEST_ASSERT_EQUAL(0, r.brain.gesture());
 }
 

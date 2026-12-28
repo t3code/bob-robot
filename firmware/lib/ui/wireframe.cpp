@@ -12,6 +12,7 @@ namespace {
 constexpr float kRadPerDeg = 0.01745329f;
 constexpr float kCameraYawDeg = 32, kCameraTiltDeg = 24;
 constexpr float kViewWidthMm = 296;
+constexpr float kPictureRatio = 248.0f / 180;  // in diesem Seitenverhältnis füllt das Modell das Bild
 constexpr float kLinkRadialMm = 36, kLinkHeightMm = 31.8f, kFootSideMm = 6.4f;
 
 struct Frame {  // Drehung um z (Hüfte), dann um y (Heben), plus Ursprung
@@ -61,7 +62,7 @@ Wireframe::Pixel Wireframe::project(const Point3& p) const {
   const float right = p.y * cy + p.x * sy;
   const float toward = p.x * cy - p.y * sy;
   const float up = (p.z - groundZ_) * ct - toward * st;
-  const float scale = width_ / kViewWidthMm;
+  const float scale = std::min<float>(width_, height_ * kPictureRatio) / kViewWidthMm;
   return {static_cast<int>(std::lround(width_ * 0.5f + right * scale)),
           static_cast<int>(std::lround(height_ * 0.71f - up * scale))};
 }

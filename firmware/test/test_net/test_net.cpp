@@ -23,6 +23,10 @@ void test_drive_packet() {
   const uint8_t neutral[] = {1, 0, 0, 0, 0, 0, 128, 0};
   TEST_ASSERT_TRUE(parseDrive(neutral, 8, d));
   TEST_ASSERT_EQUAL_FLOAT(0, d.height);
+  const uint8_t look[] = {kPacketDrive, 0, 0, 0, 127, 0, 128, kButtonYaw};  // rechter Stick nach rechts: Körper dreht nach rechts
+  TEST_ASSERT_TRUE(parseDrive(look, 8, d));
+  TEST_ASSERT_EQUAL_FLOAT(0, d.roll);
+  TEST_ASSERT_EQUAL_FLOAT(-1, d.yaw);
   TEST_ASSERT_FALSE(parseDrive(neutral, 7, d));
   TEST_ASSERT_FALSE(parseDrive(neutral, 9, d));
   const uint8_t wrongType[] = {9, 0, 127, 0, 0, 0, 128, 0};

@@ -25,6 +25,10 @@ void setup() {
   level.type = motion_task::CommandType::SetLevel;
   level.up = storage::loadLevel();
   motion_task::send(level);
+  motion_task::Command style;
+  style.type = motion_task::CommandType::SetStyle;
+  style.style = storage::loadStyle();
+  motion_task::send(style);
   const auto& p = board::kPins;
   const bool panelOk = ui::displayPanelBegin({p.lcdCs, p.lcdClk, p.lcdD0, p.lcdD1, p.lcdD2, p.lcdD3, p.lcdReset,
                                               board::kLcdWidthPx, board::kLcdHeightPx, board::kLcdColumnOffsetPx});

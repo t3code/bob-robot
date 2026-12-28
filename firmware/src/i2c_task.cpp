@@ -168,6 +168,9 @@ brain::FaceInput faceInput(uint32_t nowMs) {
   in.drive = m.drive;
   in.gesture = m.gesture;
   in.gestureTimeS = m.gestureTimeS;
+  in.mood = m.style.amount > 0 ? m.style.mood : motion::kMoodOff;
+  in.moodLeft = m.gazeLeft;
+  in.moodUp = m.gazeUp;
   const int wanted = r.flash >= 0 ? r.flash : r.chosen;
   in.chosen = wanted >= 0;
   if (in.chosen) in.chosenExpression = static_cast<eyes::Expression>(wanted);
@@ -262,11 +265,13 @@ void run(void*) {
       const bool answered = readRegisters(board::kI2cAddrTouch, 0x02, b, sizeof(b));
       const bool contact = answered && (b[0] & 0x0F) > 0 && (b[0] & 0x0F) <= 2;
       if (contact) lastContactMs = nowMs;
+      const bool down = contact && !touching;
       touching = contact || (!answered && touching && nowMs - lastContactMs < kTouchReleaseMs);
       updateState([&](auto& s) {
         ++s.touchReads;
         if (!answered) ++s.touchNoReply;
         s.touching = touching;
+        if (down) ++s.touchDowns;
         if (contact) {
           s.touchXPx = (b[1] & 0x0F) << 8 | b[2];
           s.touchYPx = (b[3] & 0x0F) << 8 | b[4];

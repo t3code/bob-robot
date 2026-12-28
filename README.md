@@ -36,7 +36,7 @@ Wer jetzt schon nachbaut, sollte mit Änderungen an Teilen und Firmware rechnen.
 | Diode | 1N5819 zwischen Mini-360 und Controller, Ring zum Board |
 | Kugellager | 8 × F693ZZ |
 
-1. **Drucken:** fünf fertige Platten für den Bambu P1S in [druck/](druck/), einzelne Teile als STL in [model/cad/](model/cad/) und als STEP in [model/step/](model/step/)
+1. **Drucken:** in PETG, die Sohlen in TPU. Fünf fertige Platten für den Bambu P1S in [druck/](druck/), einzelne Teile als STL in [model/cad/](model/cad/) und als STEP in [model/step/](model/step/)
 2. **Zusammenbauen:** [Montageanleitung](docs/MONTAGE.md) mit Schraubenliste
 3. **Firmware bauen und aufspielen:** [Einrichtung](docs/SETUP.md) (Windows)
 

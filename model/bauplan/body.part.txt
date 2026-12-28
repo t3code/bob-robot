@@ -1,8 +1,8 @@
 partdown 2
 part "Rumpf" {
-  material "PLA"
+  material "PETG"
   color "#e9eae7"
-  made by print(walls: 2, infill: 25)
+  made by print(walls: 4, infill: 40)
   or made by print(process: "SLS"), material "PA12"
   // Mitte des Körpers ist der Nullpunkt, die Front zeigt nach -Y. Maße für Servos vom Typ MF90
   // Boden, Seiten und Oberseite über den Hüften sind ein Stück. Der Deckel sitzt nur in der Mitte, so bleiben beim Öffnen alle Beine dran
@@ -341,38 +341,54 @@ part "Rumpf" {
   eye_window = cut(eye_window_plan, depth: 8)
 
   // Liegendes Feld in jeder Taille, an beiden Enden halbrund. Es läuft über beide Knicke der Wand und nimmt ihr die Höhe
-  sketch belt_r_top on yz(35.3) { field = rect(16.0367, 9, center: [0, 13.1]) }
-  sketch belt_r_low on yz(34) { field = rect(16.311, 6.4, center: [0, 13.1]) }
+  sketch belt_r_top on yz(35.3) { field = rect(16.0367, 11, center: [0, 14.2]) }
+  sketch belt_r_low on yz(34) { field = rect(16.311, 8.4, center: [0, 14.2]) }
   belt_r = cut(loft: [belt_r_top, belt_r_low])
   frame wing_ra_plane = place(origin: [35.2934, 7.9874, 0], z: [0.978, -0.2086, 0], x: [0.2086, 0.978, 0])
-  sketch wing_ra_top on wing_ra_plane { field = path([0.0216, 8.6], line([3.945, 8.6]), arc([3.945, 17.6], through: [8.445, 13.1]), line([0.0216, 17.6])) }
+  sketch wing_ra_top on wing_ra_plane { field = path([0.0216, 8.7], line([3.945, 8.7]), arc([3.945, 19.7], through: [9.445, 14.2]), line([0.0216, 19.7])) }
   frame wing_ra_deep = place(origin: [34.022, 8.2586, 0], z: [0.978, -0.2086, 0], x: [0.2086, 0.978, 0])
-  sketch wing_ra_low on wing_ra_deep { field = path([-0.1155, 9.9], line([3.945, 9.9]), arc([3.945, 16.3], through: [7.145, 13.1]), line([-0.1155, 16.3])) }
+  sketch wing_ra_low on wing_ra_deep { field = path([-0.1155, 10.0], line([3.945, 10.0]), arc([3.945, 18.4], through: [8.145, 14.2]), line([-0.1155, 18.4])) }
   wing_ra = cut(loft: [wing_ra_top, wing_ra_low])
   frame wing_rb_plane = place(origin: [35.2934, -7.9874, 0], z: [0.978, 0.2086, 0], x: [0.2086, -0.978, 0])
-  sketch wing_rb_top on wing_rb_plane { field = path([0.0216, -8.6], line([3.945, -8.6]), arc([3.945, -17.6], through: [8.445, -13.1]), line([0.0216, -17.6])) }
+  sketch wing_rb_top on wing_rb_plane { field = path([0.0216, -8.7], line([3.945, -8.7]), arc([3.945, -19.7], through: [9.445, -14.2]), line([0.0216, -19.7])) }
   frame wing_rb_deep = place(origin: [34.022, -8.2586, 0], z: [0.978, 0.2086, 0], x: [0.2086, -0.978, 0])
-  sketch wing_rb_low on wing_rb_deep { field = path([-0.1155, -9.9], line([3.945, -9.9]), arc([3.945, -16.3], through: [7.145, -13.1]), line([-0.1155, -16.3])) }
+  sketch wing_rb_low on wing_rb_deep { field = path([-0.1155, -10.0], line([3.945, -10.0]), arc([3.945, -18.4], through: [8.145, -14.2]), line([-0.1155, -18.4])) }
   wing_rb = cut(loft: [wing_rb_top, wing_rb_low])
-  sketch belt_l_top on yz(-35.3) { field = rect(16.0367, 9, center: [0, 13.1]) }
-  sketch belt_l_low on yz(-34) { field = rect(16.311, 6.4, center: [0, 13.1]) }
+  sketch belt_l_top on yz(-35.3) { field = rect(16.0367, 11, center: [0, 14.2]) }
+  sketch belt_l_low on yz(-34) { field = rect(16.311, 8.4, center: [0, 14.2]) }
   belt_l = cut(loft: [belt_l_top, belt_l_low])
   frame wing_la_plane = place(origin: [-35.2934, 7.9874, 0], z: [-0.978, -0.2086, 0], x: [-0.2086, 0.978, 0])
-  sketch wing_la_top on wing_la_plane { field = path([0.0216, -8.6], line([3.945, -8.6]), arc([3.945, -17.6], through: [8.445, -13.1]), line([0.0216, -17.6])) }
+  sketch wing_la_top on wing_la_plane { field = path([0.0216, -8.7], line([3.945, -8.7]), arc([3.945, -19.7], through: [9.445, -14.2]), line([0.0216, -19.7])) }
   frame wing_la_deep = place(origin: [-34.022, 8.2586, 0], z: [-0.978, -0.2086, 0], x: [-0.2086, 0.978, 0])
-  sketch wing_la_low on wing_la_deep { field = path([-0.1155, -9.9], line([3.945, -9.9]), arc([3.945, -16.3], through: [7.145, -13.1]), line([-0.1155, -16.3])) }
+  sketch wing_la_low on wing_la_deep { field = path([-0.1155, -10.0], line([3.945, -10.0]), arc([3.945, -18.4], through: [8.145, -14.2]), line([-0.1155, -18.4])) }
   wing_la = cut(loft: [wing_la_top, wing_la_low])
   frame wing_lb_plane = place(origin: [-35.2934, -7.9874, 0], z: [-0.978, 0.2086, 0], x: [-0.2086, -0.978, 0])
-  sketch wing_lb_top on wing_lb_plane { field = path([0.0216, 8.6], line([3.945, 8.6]), arc([3.945, 17.6], through: [8.445, 13.1]), line([0.0216, 17.6])) }
+  sketch wing_lb_top on wing_lb_plane { field = path([0.0216, 8.7], line([3.945, 8.7]), arc([3.945, 19.7], through: [9.445, 14.2]), line([0.0216, 19.7])) }
   frame wing_lb_deep = place(origin: [-34.022, -8.2586, 0], z: [-0.978, 0.2086, 0], x: [-0.2086, -0.978, 0])
-  sketch wing_lb_low on wing_lb_deep { field = path([-0.1155, 9.9], line([3.945, 9.9]), arc([3.945, 16.3], through: [7.145, 13.1]), line([-0.1155, 16.3])) }
+  sketch wing_lb_low on wing_lb_deep { field = path([-0.1155, 10.0], line([3.945, 10.0]), arc([3.945, 18.4], through: [8.145, 14.2]), line([-0.1155, 18.4])) }
   wing_lb = cut(loft: [wing_lb_top, wing_lb_low])
   // Darin der Kabeldurchlass für die Knieservos
-  sketch throat_plan on yz { port = rect(10, 4.4, center: [0, 13.1], corner: 1.6) }
+  sketch throat_plan on yz { port = rect(10, 4.4, center: [0, 14.2], corner: 1.6) }
   side_throats = cut(throat_plan, both: true, depth: 90)
   // Kanten am Feld und am Kabeldurchlass weich
   belt_soft = fillet(edges(belt_r, block.sides) + edges(wing_ra, block.sides) + edges(wing_rb, block.sides) + edges(belt_l, block.sides) + edges(wing_la, block.sides) + edges(wing_lb, block.sides), 0.3)
   port_soft = fillet(edges(side_throats, belt_r) + edges(side_throats, belt_l), 0.4)
+  // Drei schräge Lüftungsschlitze in der Außenwand vor den hinteren Hüftservos, das Grau der Servos scheint durch. Links gespiegelt
+  param vent_w: length = 1.07 in 0.8..2 "Breite der Lüftungsschlitze"
+  frame vent_r_plane = place(origin: [35.2934, 7.9874, 0], z: [0.978, -0.2086, 0], x: [0.2086, 0.978, 0])
+  sketch vent_r_plan on vent_r_plane { vents = slot(from: [13.13, 11.67], to: [16.87, 16.73], width: vent_w) + slot(from: [17.13, 11.67], to: [20.87, 16.73], width: vent_w) + slot(from: [21.13, 11.67], to: [24.87, 16.73], width: vent_w) }
+  vent_r = cut(vent_r_plan, depth: 2.8)
+  frame vent_l_plane = place(origin: [-35.2934, 7.9874, 0], z: [-0.978, -0.2086, 0], x: [-0.2086, 0.978, 0])
+  sketch vent_l_plan on vent_l_plane { vents = slot(from: [13.13, -11.67], to: [16.87, -16.73], width: vent_w) + slot(from: [17.13, -11.67], to: [20.87, -16.73], width: vent_w) + slot(from: [21.13, -11.67], to: [24.87, -16.73], width: vent_w) }
+  vent_l = cut(vent_l_plan, depth: 2.8)
+  // Vorn dieselben Schlitze vor den vorderen Hüftservos, gespiegelt
+  frame vent_fr_plane = place(origin: [35.2934, -7.9874, 0], z: [0.978, 0.2086, 0], x: [0.2086, -0.978, 0])
+  sketch vent_fr_plan on vent_fr_plane { vents = slot(from: [13.13, -11.67], to: [16.87, -16.73], width: vent_w) + slot(from: [17.13, -11.67], to: [20.87, -16.73], width: vent_w) + slot(from: [21.13, -11.67], to: [24.87, -16.73], width: vent_w) }
+  vent_fr = cut(vent_fr_plan, depth: 2.8)
+  frame vent_fl_plane = place(origin: [-35.2934, -7.9874, 0], z: [-0.978, 0.2086, 0], x: [-0.2086, -0.978, 0])
+  sketch vent_fl_plan on vent_fl_plane { vents = slot(from: [13.13, 11.67], to: [16.87, 16.73], width: vent_w) + slot(from: [17.13, 11.67], to: [20.87, 16.73], width: vent_w) + slot(from: [21.13, 11.67], to: [24.87, 16.73], width: vent_w) }
+  vent_fl = cut(vent_fl_plan, depth: 2.8)
+  vent_soft = fillet(edges(vent_r, block.sides) + edges(vent_l, block.sides) + edges(vent_fr, block.sides) + edges(vent_fl, block.sides), 0.3)
   // Vier Zapfen mit Einschmelzmuttern M2 tragen den Deckel. Vorn schließen sie bündig mit dem Schlitz der Kontaktbleche ab. Sie wachsen mit 45 Grad aus Rückwand und Stirnwand, so drucken sie ohne Stützen
   param insert_d: length = 3 in 2.8..3.4 "Loch für die Einschmelzmutter M2, 0,2 mm kleiner als ihr Außendurchmesser"
   param insert_h: length = 5.5 in 4.5..6.5 "Tiefe des Lochs"
@@ -410,7 +426,7 @@ part "Rumpf" {
   sketch gate_rear_end on xz(-60) { gate = polygon([[33.3849, 40], [16.9849, 23.6], [-16.9849, 23.6], [-33.3849, 40]], corner: [0, hatch_r, hatch_r, 0]) }
   gate_rear_cut = cut(loft: [gate_rear, gate_rear_end])
   // Löcher für die Einschmelzmuttern
-  sketch insert_plan on xy(23.6) { inserts = repeat(circle(d: insert_d), at: [[13.7, -39], [-13.7, -39], [10.2, 44], [-10.2, 44]]) }
+  sketch insert_plan on xy(23.6) { inserts = repeat(circle(d: insert_d), at: [[13.2, -39], [-13.2, -39], [10.2, 44], [-10.2, 44]]) }
   insert_holes = cut(insert_plan, depth: insert_h)
   // Schutzplatine hinter dem Akkufach: Sie wird schräg von oben eingefädelt, taucht mit dem BM-Ende tief in das eine Fenster (-X), schwenkt flach und rutscht dann in das andere. Darüber laufen die Wände durch. Davor bleiben 0,7 mm für Lötstellen und Isolierband
   param bms_z: length = 8 in 6..16 "Unterkante der Platine, so tief wie die Schlitze der Kontaktbleche"
@@ -486,8 +502,8 @@ part "Rumpf" {
   frame cell_l = place(origin: [-9.4, 0, 8.4], z: [0, 1, 0], x: [1, 0, 0])
   frame power = place(origin: [0, 11.4, roof_z + roof_t + clip_lift], z: [0, 0, 1], x: [0, -1, 0])
   frame buck = place(origin: [0, -13.95, roof_z + roof_t + clip_lift], z: [0, 0, 1], x: [0, 1, 0])
-  frame insert_fr = place(origin: [13.7, -39, 23.6], z: [0, 0, 1], x: [1, 0, 0])
-  frame insert_fl = place(origin: [-13.7, -39, 23.6], z: [0, 0, 1], x: [1, 0, 0])
+  frame insert_fr = place(origin: [13.2, -39, 23.6], z: [0, 0, 1], x: [1, 0, 0])
+  frame insert_fl = place(origin: [-13.2, -39, 23.6], z: [0, 0, 1], x: [1, 0, 0])
   frame insert_rr = place(origin: [10.2, 44, 23.6], z: [0, 0, 1], x: [1, 0, 0])
   frame insert_rl = place(origin: [-10.2, 44, 23.6], z: [0, 0, 1], x: [1, 0, 0])
   frame door_seat = place(origin: [0, 0, -belly], z: [0, 0, -1], x: [1, 0, 0])

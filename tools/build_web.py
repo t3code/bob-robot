@@ -4,6 +4,7 @@ import gzip
 import sys
 from pathlib import Path
 
+import gen_gaits
 import gen_gestures
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,7 +17,7 @@ def page():
     font = base64.b64encode((ROOT / "web/fonts/bob-mono.woff2").read_bytes()).decode()
     css = f'@font-face{{font-family:"BOB Mono";src:url(data:font/woff2;base64,{font}) format("woff2")}}\n'
     css += (ROOT / "web/tokens.css").read_text("utf-8") + (SRC / "app.css").read_text("utf-8")
-    js = gen_gestures.web() + (SRC / "horizon.js").read_text("utf-8") + (SRC / "app.js").read_text("utf-8")
+    js = gen_gestures.web() + gen_gaits.web() + (SRC / "horizon.js").read_text("utf-8") + (SRC / "app.js").read_text("utf-8")
     html = (SRC / "index.html").read_text("utf-8")
     return html.replace("<!--CSS-->", f"<style>{css}</style>").replace("<!--JS-->", f"<script>\n'use strict';\n{js}</script>")
 

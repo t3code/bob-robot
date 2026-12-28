@@ -15,9 +15,11 @@ JOBS = str(max(1, (os.cpu_count() or 4) - 2))
 STEPS = {
     "tokens": [PY, "tools/gen_tokens.py", "--check"],
     "gestures": [PY, "tools/gen_gestures.py", "--check"],
+    "gaits": [PY, "tools/gen_gaits.py", "--check"],
     "sim": [PY, "sim/run.py"],
     "web": [PY, "tools/build_web.py"],
     "web-ui": [PY, "web/dev-server/test_ui.py"],
+    "studio": [PY, "studio/test_studio.py"],
     "native": [PY, "tools/ci.py", "--native-then-replay"],
     "firmware": [PY, "tools/ci.py", "--firmware"],
 }

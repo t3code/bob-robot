@@ -23,7 +23,7 @@ void test_sole_matches_kinematics() {
 }
 
 void test_fits_into_picture() {
-  constexpr int kW = 248, kH = 180;
+  constexpr int kW = 248, kH = 150;
   std::vector<uint16_t> pixels(kW * kH + 2, 0xBEEF);
   ui::Wireframe wire(pixels.data() + 1, kW, kH);
   for (float t = 0; t < 1; t += 0.1f) {
@@ -38,7 +38,7 @@ void test_fits_into_picture() {
         const bool edge = x == 0 || y == 0 || x == kW - 1 || y == kH - 1;
         TEST_ASSERT_FALSE_MESSAGE(on && edge, "Modell ragt aus dem Bild");
       }
-    TEST_ASSERT_TRUE(drawn > 2000);
+    TEST_ASSERT_TRUE(drawn > 1500);
   }
 }
 

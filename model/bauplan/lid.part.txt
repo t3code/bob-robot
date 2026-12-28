@@ -1,6 +1,6 @@
 partdown 2
 part "Deckel" {
-  material "PLA"
+  material "PETG"
   color "#e9eae7"
   made by print(walls: 2, infill: 10)
   or made by print(process: "SLS"), material "PA12"
@@ -61,11 +61,6 @@ part "Deckel" {
   // Vier Schrauben M2 von unten in die Platine
   sketch m2_plan on xy(24) { screws = repeat(circle(d: screw_d), at: mirrored([[11, 19.25]], across: both)) }
   board_screws = cut(m2_plan)
-  // Vier Löcher für die Schrauben des Displayrahmens, die Köpfe sitzen unter dem Deckel
-  sketch pin_plan on xy(29.5) { screws = repeat(circle(d: 2.4), at: mirrored([[17.1, 19.8]], across: both)) }
-  pin_holes = cut(pin_plan)
-  sketch pin_head_plan on xy(30.6) { heads = repeat(circle(d: 4.4), at: mirrored([[17.1, 19.8]], across: both)) }
-  pin_heads = cut(pin_head_plan, depth: 8)
   // Platz für die Oberkante des OLED-Moduls in der Front
   sketch eye_plan on xy(30.2) {
     room = rect(28.6, 2.2, center: [0, -43.85])
@@ -129,28 +124,44 @@ part "Deckel" {
 
 
   // Vier Schrauben M2 mit Zylinderkopf halten den Deckel von oben, die Köpfe liegen versenkt
-  sketch lid_bore_plan on xy(36) { bores = repeat(circle(d: 2.4), at: [[13.7, -39], [-13.7, -39], [10.2, 44], [-10.2, 44]]) }
+  sketch lid_bore_plan on xy(36) { bores = repeat(circle(d: 2.4), at: [[13.2, -39], [-13.2, -39], [10.2, 44], [-10.2, 44]]) }
   lid_bores = cut(lid_bore_plan, depth: 14)
-  sketch head_front_plan on xy(36) { heads = repeat(circle(d: 4.3), at: [[13.7, -39], [-13.7, -39]]) }
-  head_front = cut(head_front_plan, depth: 7)
+  sketch head_front_plan on xy(36) { heads = repeat(circle(d: 4.3), at: [[-13.2, -39]]) }
+  head_front = cut(head_front_plan, depth: 6.5)
+  // Vorn sitzen beide Köpfe 0,5 mm höher als hinten
+  sketch head_fr_plan on xy(36) { heads = circle(d: 4.3, center: [13.2, -39]) }
+  head_fr = cut(head_fr_plan, depth: 6.5)
   sketch head_rear_plan on xy(34) { heads = repeat(circle(d: 4.3), at: [[10.2, 44], [-10.2, 44]]) }
   head_rear = cut(head_rear_plan, depth: 7.6)
+
+  // Vier konische Zapfen führen den Displayrahmen, er wird aufgeklebt. Darunter ist der Deckel geschlossen
+  param pin_d: length = 3.2 in 2.8..3.4 "Durchmesser der Zapfen unten"
+  param pin_tip: length = 1.8 in 1.4..2.2 "Durchmesser der Zapfen oben"
+  param pin_h: length = 2.2 in 1.5..2.3 "Höhe der Zapfen"
+  sketch pin_0_low on xy(33) { pin = circle(d: pin_d, center: [17.4, 19.5]) }
+  sketch pin_0_high on xy(33 + pin_h) { pin = circle(d: pin_tip, center: [17.4, 19.5]) }
+  pin_0 = loft([pin_0_low, pin_0_high])
+  sketch pin_1_low on xy(33) { pin = circle(d: pin_d, center: [-17.4, 19.5]) }
+  sketch pin_1_high on xy(33 + pin_h) { pin = circle(d: pin_tip, center: [-17.4, 19.5]) }
+  pin_1 = loft([pin_1_low, pin_1_high])
+  sketch pin_2_low on xy(33) { pin = circle(d: pin_d, center: [17.4, -19.5]) }
+  sketch pin_2_high on xy(33 + pin_h) { pin = circle(d: pin_tip, center: [17.4, -19.5]) }
+  pin_2 = loft([pin_2_low, pin_2_high])
+  sketch pin_3_low on xy(33) { pin = circle(d: pin_d, center: [-17.4, -19.5]) }
+  sketch pin_3_high on xy(33 + pin_h) { pin = circle(d: pin_tip, center: [-17.4, -19.5]) }
+  pin_3 = loft([pin_3_low, pin_3_high])
 
   frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame top_seat = place(origin: [0, 0, 33], z: [0, 0, 1], x: [1, 0, 0])
   frame display_seat = place(origin: [0, 0, tray_z], z: [0, 0, 1], x: [1, 0, 0])
   // Mit der Sichtseite nach oben drucken
   frame print_bed = place(origin: [0, 0, base_z], z: [0, 0, -1])
-  frame rim_0 = place(origin: [17.1, 19.8, 30.6], z: [0, 0, -1], x: [1, 0, 0])
-  frame rim_1 = place(origin: [-17.1, 19.8, 30.6], z: [0, 0, -1], x: [1, 0, 0])
-  frame rim_2 = place(origin: [17.1, -19.8, 30.6], z: [0, 0, -1], x: [1, 0, 0])
-  frame rim_3 = place(origin: [-17.1, -19.8, 30.6], z: [0, 0, -1], x: [1, 0, 0])
   frame m2_0 = place(origin: [11, 19.25, base_z], z: [0, 0, -1], x: [1, 0, 0])
   frame m2_1 = place(origin: [-11, 19.25, base_z], z: [0, 0, -1], x: [1, 0, 0])
   frame m2_2 = place(origin: [11, -19.25, base_z], z: [0, 0, -1], x: [1, 0, 0])
   frame m2_3 = place(origin: [-11, -19.25, base_z], z: [0, 0, -1], x: [1, 0, 0])
-  frame lid_screw_fr = place(origin: [13.7, -39, 29], z: [0, 0, 1], x: [1, 0, 0])
-  frame lid_screw_fl = place(origin: [-13.7, -39, 29], z: [0, 0, 1], x: [1, 0, 0])
+  frame lid_screw_fr = place(origin: [13.2, -39, 29.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame lid_screw_fl = place(origin: [-13.2, -39, 29.5], z: [0, 0, 1], x: [1, 0, 0])
   frame lid_screw_rr = place(origin: [10.2, 44, 26.4], z: [0, 0, 1], x: [1, 0, 0])
   frame lid_screw_rl = place(origin: [-10.2, 44, 26.4], z: [0, 0, 1], x: [1, 0, 0])
 }

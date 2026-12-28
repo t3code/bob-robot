@@ -176,16 +176,24 @@ async def drive(page, robot, port, task):
     before = robot.drive_count
     await asyncio.sleep(1.0)
     rate = robot.drive_count - before
-    v, w, roll, pitch, _ = robot.drive
+    v, w, roll, pitch, *_ = robot.drive
     check("vorwärts und neigen zugleich", v > 0.95 and abs(w) < 0.05 and roll > 0.95 and abs(pitch) < 0.05, f"{robot.drive}")
     check("Steuerpakete etwa 25 Hz", 20 <= rate <= 28, f"{rate}/s")
     await page.layout("laufen")
     await page.touch("touchMove", (1, left[0] + 62, left[1]), (2, right[0], right[1] - 62))
     await asyncio.sleep(0.3)
-    _, w, _, pitch, _ = robot.drive
+    _, w, _, pitch, *_ = robot.drive
     check("Stick rechts dreht rechts, vor senkt die Nase", w < -0.95 and pitch < -0.95, f"{robot.drive}")
     await page.touch("touchEnd")
     await asyncio.sleep(0.3)
+    await page.tap("#lookMode", 0.2)
+    await page.touch("touchStart", (2, *right))
+    await page.touch("touchMove", (2, right[0] - 62, right[1]))
+    await asyncio.sleep(0.4)
+    check("SCHAUEN dreht den Körper nach links", robot.drive[5] > 0.95 and robot.drive[2] == 0, f"{robot.drive}")
+    await page.layout("schauen")
+    await page.touch("touchEnd")
+    await page.tap("#lookMode", 0.3)
     check("loslassen stoppt", all(abs(a) < 0.01 for a in robot.drive), f"{robot.drive}")
 
     # Gesten, Augen, Tempo
@@ -215,7 +223,19 @@ async def drive(page, robot, port, task):
     await page.touch("touchEnd")
     await page.tap("#close")
     await page.tap("#tempo")
-    check("Tempo wechselt", robot.period == 2.2, str(robot.period))
+    check("Tempo wechselt", robot.style["speed"] == 0.5, str(robot.style))
+    await page.tap("#menu")
+    await page.tap('[data-gait="brisk"]')
+    await page.tap('[data-mood="happy"]')
+    await page.js("$('speed').value=80;$('speed').dispatchEvent(new Event('change'));$('amount').value=60;$('amount').dispatchEvent(new Event('change'))")
+    await asyncio.sleep(0.3)
+    check("Gangart, Charakter, Regler", robot.style == {"gait": "brisk", "mood": "happy", "amount": 0.6, "speed": 0.8}, str(robot.style))
+    await page.layout("gang")
+    robot.kids = True
+    await asyncio.sleep(0.7)
+    check("KIDS sperrt die Gangart", await page.js("document.querySelector('[data-gait=sprint]').disabled&&!document.querySelector('[data-mood=shy]').disabled"))
+    robot.kids = False
+    await page.tap("#close")
 
     # Zuschauer und Übergabe
     second = await websockets.connect(f"ws://127.0.0.1:{port}/ws")
@@ -247,7 +267,7 @@ async def formats(page, robot, port, task):
     await page.tap("#menu")
     for size in ((360, 640), (667, 375)):
         await page.size(*size)
-        for name in ("gestures", "eyes", "telemetry"):
+        for name in ("gait", "gestures", "eyes", "telemetry"):
             await page.tap(f'nav [data-page="{name}"]')
             await page.layout(f"{name}-{size[0]}")
     await page.tap('nav [data-page="calibration"]')

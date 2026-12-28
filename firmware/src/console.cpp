@@ -26,11 +26,11 @@ constexpr const char* kHelp =
     "dry               Trockenlauf: wie on, aber alle Servos bleiben stromlos\n"
     "walk <vor> <links> <s>          fahren, Werte -1..1\n"
     "tilt <roll> <nick> <hoehe> <s>  Koerper neigen, Werte -1..1\n"
-    "period <s>        Schrittperiode 1.2 bis 2.5\n"
+    "style <gang> <charakter> [staerke] [tempo]   z. B. style brisk happy 1 0.8\n"
     "gesture <name>    Geste im Stand, ohne Namen: Liste\n"
     "eyes <name>       Augen-Ausdruck, ohne Namen: Liste, auto = selbst\n"
     "eyeraise <0-10>   Augen im Fenster hoeher setzen, ab Werk 5\n"
-    "page <0-5> | shot   Displayseite waehlen, 5 = Systemcheck | Bildschirmfoto (tools/screenshot.py)\n"
+    "page <0-2> | shot   Display: 0 Status, 1 Mehr, 2 Systemcheck | Bildschirmfoto (tools/screenshot.py)\n"
     "tap <x> <y> [ms] | swipe <x0> <y0> <x1> <y1> <ms>   Finger nachahmen\n"
     "scan              I2C-Bus absuchen (nur in RUHE)\n"
     "webtest           eigene Webseite abrufen\n"
@@ -96,7 +96,8 @@ void printStatus() {
   Serial.printf("IMU %s %.1f Hz, Fehler %lu, groesster Abstand %.1f ms | OLED %s, Fehler %lu\n", s.imuFound ? "ok" : "FEHLT",
                 (s.imuReads - last.imuReads) * perSecond, static_cast<unsigned long>(s.imuErrors),
                 s.worstImuGapUs / 1000.0f, s.oledFound ? "ok" : "FEHLT", static_cast<unsigned long>(s.oledErrors));
-  Serial.printf("Touch %s, gelesen %lu, ohne Antwort %lu, zuletzt %d/%d | R %+.1f P %+.1f\n", s.touchFound ? "ok" : "FEHLT",
+  Serial.printf("Touch %s, Beruehrungen %lu (davon sehr kurz %lu), gelesen %lu, ohne Antwort %lu, zuletzt %d/%d | R %+.1f P %+.1f\n", s.touchFound ? "ok" : "FEHLT",
+                static_cast<unsigned long>(s.touchDowns), static_cast<unsigned long>(display.shortTaps),
                 static_cast<unsigned long>(s.touchReads), static_cast<unsigned long>(s.touchNoReply), s.touchXPx,
                 s.touchYPx, s.rollDeg, s.pitchDeg);
   Serial.printf("Zustand %s%s | Servos %s | kalibriert %s | Takt-Abweichung max %lu us, Rechenzeit max %lu us | abgelehnt %lu\n",
@@ -197,12 +198,18 @@ void handle(char* line) {
     d.height = nextFloat(&save, 0);
     return startDrive(d, nextFloat(&save, 3));
   }
-  if (!strcmp(word, "period")) {
+  if (!strcmp(word, "style")) {
     Command c;
-    c.type = CommandType::SetPeriod;
-    c.value = nextFloat(&save, brain::kDefaultPeriodS);
-    motion_task::send(c);
-    return;
+    c.type = CommandType::SetStyle;
+    c.style = motion_task::snapshot().style;
+    const char *gait = strtok_r(nullptr, " ", &save), *mood = strtok_r(nullptr, " ", &save);
+    if (gait) c.style.gait = motion::gaitIndex(gait);
+    if (mood) c.style.mood = motion::moodIndex(mood);
+    c.style.amount = nextFloat(&save, c.style.amount);
+    c.style.speed = nextFloat(&save, c.style.speed);
+    if (gait) motion_task::send(c);
+    const auto s = brain::checked(c.style);
+    return void(Serial.printf("%s %s %.2f %.2f\n", motion::kGaits[s.gait].id, motion::kMoods[s.mood].id, s.amount, s.speed));
   }
   if (!strcmp(word, "gesture")) {
     Command c;

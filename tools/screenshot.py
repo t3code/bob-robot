@@ -1,6 +1,6 @@
 """Bildschirmfotos vom BOB-Display:  screenshot.py "page 1" 1 shot:telemetrie ...   -> .tmp/lcd-<name>.png
 
-Befehle wie bei read_log.py, dazu shot:<name>. shot:<name>:mask schwärzt den QR-Code samt Passwort.
+Befehle wie bei read_log.py, dazu shot:<name>. shot:<name>:mask schwärzt das WLAN-Passwort auf der Seite MEHR.
 """
 import base64
 import re
@@ -50,9 +50,8 @@ def shoot(s, name, mask):
     w, h, px = result
     rgb = bytearray(b"".join(bytes(((p >> 11) * 255 // 31, (p >> 5 & 63) * 255 // 63, (p & 31) * 255 // 31)) for p in px))
     if mask:
-        for y in range(60, 300):
-            if y < 240 or y > 272:
-                rgb[(y * w + 50) * 3:(y * w + 230) * 3] = b"\x50" * 540
+        for y in range(286, 312):
+            rgb[(y * w + 16) * 3:(y * w + 264) * 3] = b"\x50" * 744
     png(ROOT / f".tmp/lcd-{name}.png", w, h, bytes(rgb))
     print(f"lcd-{name}.png", flush=True)
 

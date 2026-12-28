@@ -18,6 +18,8 @@ struct FaceInput {
   eyes::Expression chosenExpression = eyes::Expression::Neutral;
   bool looking = false;  // Blick mit dem Finger am Handy
   float lookX = 0, lookY = 0;
+  int mood = motion::kMoodOff;
+  float moodLeft = 0, moodUp = 0;  // wohin BOB von selbst schaut
 };
 
 eyes::Face faceFor(const FaceInput& in);

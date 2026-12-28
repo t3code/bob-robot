@@ -40,6 +40,10 @@ net_task::Info currentInfo{};
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 net::ControlOwner owner;  // geschützt durch lock
 uint32_t fullSinceMs[net::kMaxClients] = {};
+brain::Style wantedStyle;  // nur im Netz-Task. Gespeichert wird erst, wenn niemand mehr am Regler zieht
+uint32_t styleChangedMs = 0;
+bool styleDirty = false;
+constexpr uint32_t kSaveStyleAfterMs = 3000;
 
 template <typename F>
 auto locked(F f) {
@@ -163,7 +167,7 @@ void handle(const TextMessage& message) {
     locked([&] { return owner.grant(message.client, to); });
     return;
   }
-  const bool guarded = !strcmp(name, "period") || !strcmp(name, "level") || (!strcmp(name, "cal") && strcmp(doc["op"] | "", "get"));
+  const bool guarded = (!strcmp(name, "style") && (!doc["gait"].isNull() || !doc["speed"].isNull())) || !strcmp(name, "level") || (!strcmp(name, "cal") && strcmp(doc["op"] | "", "get"));
   if (guarded && cockpit::kidsLock()) return note(message.client, "KIDS-Sperre ist an", true);
   if (!strcmp(name, "cal")) return calibrationMessage(message.client, doc);
 
@@ -182,9 +186,17 @@ void handle(const TextMessage& message) {
   else if (!strcmp(name, "dry")) command.type = CommandType::DryRun;
   else if (!strcmp(name, "off")) command.type = CommandType::PowerOff;
   else if (!strcmp(name, "reset")) command.type = CommandType::ClearEstop;
-  else if (!strcmp(name, "period")) {
-    command.type = CommandType::SetPeriod;
-    command.value = doc["v"] | brain::kDefaultPeriodS;
+  else if (!strcmp(name, "style")) {  // nur die mitgeschickten Werte ändern sich
+    command.type = CommandType::SetStyle;
+    command.style = wantedStyle;
+    if (doc["gait"].is<const char*>()) command.style.gait = motion::gaitIndex(doc["gait"]);
+    if (doc["mood"].is<const char*>()) command.style.mood = motion::moodIndex(doc["mood"]);
+    if (command.style.gait < 0 || command.style.mood < 0) return note(message.client, "Unbekannte Auswahl", true);
+    command.style.amount = doc["amount"] | command.style.amount;
+    command.style.speed = doc["speed"] | command.style.speed;
+    wantedStyle = brain::checked(command.style);
+    styleChangedMs = millis();
+    styleDirty = true;
   } else if (!strcmp(name, "level")) {
     const auto s = i2c_task::snapshot();
     if (!s.imuFound) return note(message.client, "Kein Lagesensor", true);
@@ -205,23 +217,24 @@ void sendTelemetry(bool slow) {
   wifi_sta_list_t stations{};
   if (slow) esp_wifi_ap_get_sta_list(&stations);
 
-  char out[640];
+  char out[720];
   int n = snprintf(out, sizeof(out),
                    "{\"t\":\"s\",\"st\":%d,\"m\":%d,\"dry\":%d,\"cal\":%d,\"imu\":%d,\"r\":%.1f,\"p\":%.1f,\"a\":[",
                    static_cast<int>(m.state), static_cast<int>(m.mode), m.dryRun, m.calibration.complete(), s.imuFound,
                    attitude.rollDeg, attitude.pitchDeg);
   for (int i = 0; i < servo::kJointCount; ++i)
     n += snprintf(out + n, sizeof(out) - n, "%s%.1f", i ? "," : "", servo::jointAngle(m.pose, i));
-  n += snprintf(out + n, sizeof(out) - n, "],\"g\":%d,\"gt\":%d", m.gesture, static_cast<int>(m.gestureTimeS * 1000));
+  n += snprintf(out + n, sizeof(out) - n, "],\"g\":%d,\"gt\":%d,\"gait\":%d,\"mood\":%d,\"amt\":%.2f,\"spd\":%.2f,\"kid\":%d", m.gesture,
+                static_cast<int>(m.gestureTimeS * 1000), m.style.gait, m.style.mood, m.style.amount, m.style.speed, cockpit::kidsLock());
   if (slow) {
     const int rssi = stations.num > 0 ? stations.sta[0].rssi : 0;
     n += snprintf(out + n, sizeof(out) - n,
                   ",\"rssi\":%d,\"up\":%lu,\"heap\":%u,\"psram\":%u,\"tick\":%lu,\"jit\":%lu,\"err\":%lu,\"oled\":%d,"
-                  "\"per\":%.2f,\"cl\":%d",
+                  "\"cl\":%d",
                   rssi, static_cast<unsigned long>(millis() / 1000), static_cast<unsigned>(ESP.getFreeHeap() >> 10),
                   static_cast<unsigned>(ESP.getFreePsram() >> 10), static_cast<unsigned long>(m.worstStepUs),
                   static_cast<unsigned long>(m.worstJitterUs), static_cast<unsigned long>(s.imuErrors + s.oledErrors),
-                  s.oledFound, m.periodS, locked([] { return owner.count(); }));
+                  s.oledFound, locked([] { return owner.count(); }));
   }
   const auto clients = locked([] { return owner.clients(); });
   const uint32_t controller = locked([] { return owner.owner(); });
@@ -296,8 +309,13 @@ void run(void*) {
     startServer();
   }
   static TextMessage message;
+  wantedStyle = storage::loadStyle();
   uint32_t lastMs = 0, count = 0;
   for (;;) {
+    if (styleDirty && millis() - styleChangedMs > kSaveStyleAfterMs) {
+      styleDirty = false;
+      storage::saveStyle(wantedStyle);
+    }
     if (xQueueReceive(messages, &message, pdMS_TO_TICKS(5))) handle(message);
     if (millis() - lastMs >= kTelemetryPeriodMs) {
       lastMs = millis();

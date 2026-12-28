@@ -1,6 +1,6 @@
 partdown 2
 part "Hüftbügel" {
-  material "PLA"
+  material "PETG"
   color "#e9eae7"
   made by print(walls: 2, infill: 10)
   or made by print(process: "SLS"), material "PA12"

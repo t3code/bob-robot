@@ -5,6 +5,7 @@ assembly "Vierbeiniger Laufroboter" {
   // Deckel mit USB-Öffnung und Displayrahmen
   use lid = part("lid.part")
   joint lid_on = fixed(body.lid_seat, lid.origin, same_way: true)
+  // Der Displayrahmen wird auf die vier Zapfen des Deckels geklebt
   use bezel = part("bezel.part")
   joint bezel_on = fixed(lid.top_seat, bezel.seat, same_way: true)
   // Zwei Rundzellen in Reihe, von unten gewechselt
@@ -53,22 +54,12 @@ assembly "Vierbeiniger Laufroboter" {
   use m2_3 = part("screw_m2.part")
   joint m2_3_on = fixed(lid.m2_3, m2_3.seat, same_way: true)
   fit m2_3_thread = threaded(m2_3, display)
-  // Displayrahmen, von unten durch den Deckel geschraubt
-  use rim_screw_0 = part("screw_m2.part")
-  joint rim_screw_0_on = fixed(lid.rim_0, rim_screw_0.seat, same_way: true)
-  fit rim_screw_0_thread = threaded(rim_screw_0, bezel)
-  use rim_screw_1 = part("screw_m2.part")
-  joint rim_screw_1_on = fixed(lid.rim_1, rim_screw_1.seat, same_way: true)
-  fit rim_screw_1_thread = threaded(rim_screw_1, bezel)
-  use rim_screw_2 = part("screw_m2.part")
-  joint rim_screw_2_on = fixed(lid.rim_2, rim_screw_2.seat, same_way: true)
-  fit rim_screw_2_thread = threaded(rim_screw_2, bezel)
-  use rim_screw_3 = part("screw_m2.part")
-  joint rim_screw_3_on = fixed(lid.rim_3, rim_screw_3.seat, same_way: true)
-  fit rim_screw_3_thread = threaded(rim_screw_3, bezel)
   // Blenden vorn und hinten außen gleich, nur die vordere hat innen einen Kragen für das Fenster
   use visor_front = part("visor.part")
   joint visor_front_on = fixed(body.visor_front_seat, visor_front.seat, same_way: true)
+  // Schwarzer Ring im Fenster des Rumpfs, die Blende hält ihn von vorn
+  use visor_collar = part("visor_collar.part")
+  joint visor_collar_on = fixed(body.visor_front_seat, visor_collar.seat, same_way: true)
   // OLED-Modul mit den Augen in der Front, dunkle Platte als Gegenstück im Heck
   use eyes = part("eyes.part")
   joint eyes_on = fixed(body.eyes_seat, eyes.seat, same_way: true)

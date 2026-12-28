@@ -7,12 +7,9 @@ namespace brain {
 namespace {
 
 constexpr float kWakeBlendS = 0.5f;
-constexpr float kDriveSlewPerS = 2.5f;
 constexpr float kBodySlewPerS = 4.0f;
-constexpr float kWalkBlendS = 0.4f;
-constexpr float kWalkHoldS = 1.0f;  // so lange in Laufstellung warten, falls es gleich weitergeht
-constexpr float kMoving = 0.02f;
 constexpr float kMaxBodyTiltDeg = 8;
+constexpr float kMaxBodyYawDeg = 12;
 constexpr float kHeightRangeDeg = 12;
 constexpr float kGestureAbortS = 0.35f;
 constexpr float kStickInterrupts = 0.25f;  // so weit muss der Lauf-Stick ausgelenkt sein, um eine Geste abzubrechen
@@ -43,8 +40,10 @@ const char* stateName(State state) {
 bool Brain::powerOn(servo::Controller& controller, bool dryRun) {
   if (state_ != State::Rest || !controller.activate(dryRun)) return false;
   state_ = State::Waking;
-  stateTimeS_ = tiltTimeS_ = gaitTimeS_ = walkBlend_ = 0;
-  sinceWalkS_ = driveAgeS_ = 1e6f;
+  stateTimeS_ = tiltTimeS_ = 0;
+  driveAgeS_ = 1e6f;
+  walker_.change(motion::kGaits[effective().gait].params);
+  walker_.reset();
   wanted_ = smooth_ = {};
   offPending_ = false;
   gesture_ = -1;
@@ -59,7 +58,7 @@ void Brain::powerOff(servo::Controller& controller) {
 }
 
 void Brain::setDrive(const Drive& d) {
-  wanted_ = {unit(d.forward), unit(d.turnLeft), unit(d.roll), unit(d.pitch), unit(d.height)};
+  wanted_ = {unit(d.forward), unit(d.turnLeft), unit(d.roll), unit(d.pitch), unit(d.height), unit(d.yaw)};
   driveAgeS_ = 0;
 }
 
@@ -93,45 +92,56 @@ motion::Pose Brain::withGesture(const motion::Pose& stand, float dtS) {
   return motion::blend(stand, gesturePose(kGestures[gesture_], gestureTimeS_), u * u * (3 - 2 * u));
 }
 
-void Brain::setPeriod(float periodS) {
-  if (!std::isfinite(periodS)) return;
-  const float next = std::clamp(periodS, kMinPeriodS, kMaxPeriodS);
-  gaitTimeS_ *= next / periodS_;  // Phase bleibt gleich, sonst springen die Beine
-  periodS_ = next;
+Style checked(const Style& s) {
+  Style out;
+  if (s.gait >= 0 && s.gait < motion::kGaitCount) out.gait = s.gait;
+  if (s.mood >= 0 && s.mood < motion::kMoodCount) out.mood = s.mood;
+  if (std::isfinite(s.amount)) out.amount = std::clamp(s.amount, 0.0f, 1.0f);
+  if (std::isfinite(s.speed)) out.speed = std::clamp(s.speed, kMinSpeed, 1.0f);
+  return out;
+}
+
+Style Brain::effective() const {
+  Style s = style_;
+  if (kids_) {
+    s.gait = 0;
+    s.speed = kKidsSpeed;
+  }
+  return s;
+}
+
+void Brain::setStyle(const Style& style) {
+  style_ = checked(style);
+  walker_.change(motion::kGaits[effective().gait].params);  // gleitet hinüber, auch mitten im Laufen
+}
+
+void Brain::setKids(bool on) {
+  kids_ = on;
+  walker_.change(motion::kGaits[effective().gait].params);
 }
 
 bool Brain::still() const {
-  return walkBlend_ <= 0 && std::fabs(smooth_.roll) + std::fabs(smooth_.pitch) + std::fabs(smooth_.height) < 1e-3f;
+  return walker_.standing() && character_.quiet() &&
+         std::fabs(smooth_.roll) + std::fabs(smooth_.pitch) + std::fabs(smooth_.height) + std::fabs(smooth_.yaw) < 1e-3f;
 }
 
 motion::Pose Brain::activePose(float dtS) {
   driveAgeS_ += dtS;
-  const bool stop = offPending_ || gesture_ >= 0 || driveAgeS_ > kDriveTimeoutS;
-  const Drive goal = stop ? Drive{} : wanted_;
-  slew(smooth_.forward, goal.forward, kDriveSlewPerS * dtS);
-  slew(smooth_.turnLeft, goal.turnLeft, kDriveSlewPerS * dtS);
+  const bool calm = offPending_ || gesture_ >= 0;  // auch der Charakter hält still
+  const Drive goal = calm || driveAgeS_ > kDriveTimeoutS ? Drive{} : wanted_;
   slew(smooth_.roll, goal.roll, kBodySlewPerS * dtS);
   slew(smooth_.pitch, goal.pitch, kBodySlewPerS * dtS);
+  slew(smooth_.yaw, goal.yaw, kBodySlewPerS * dtS);
   slew(smooth_.height, goal.height, kBodySlewPerS / 2 * dtS);
 
-  const bool moving = std::fabs(smooth_.forward) + std::fabs(smooth_.turnLeft) > kMoving;
-  sinceWalkS_ = moving ? 0 : sinceWalkS_ + dtS;
-  const bool holdWalkStance = moving || (!offPending_ && gesture_ < 0 && sinceWalkS_ < kWalkHoldS);
-  slew(walkBlend_, holdWalkStance ? 1 : 0, dtS / kWalkBlendS);
-  if (moving) gaitTimeS_ = std::fmod(gaitTimeS_ + dtS, periodS_);
-  else if (walkBlend_ <= 0) gaitTimeS_ = 0;
-
-  const float heightDeg = motion::kStandLiftDeg + smooth_.height * kHeightRangeDeg;
-  motion::BodyPose body;
-  body.heightLiftDeg = heightDeg;
-  body.rollDeg = smooth_.roll * kMaxBodyTiltDeg;
-  body.pitchDeg = smooth_.pitch * kMaxBodyTiltDeg;
-  motion::GaitParams gait;
-  gait.forward = smooth_.forward;
-  gait.turnLeft = smooth_.turnLeft;
-  gait.heightLiftDeg = heightDeg;
-  gait.periodS = periodS_;
-  return motion::blend(motion::bodyPose(body), motion::gait(gaitTimeS_, gait), walkBlend_);
+  const Style s = effective();
+  motion::Overlay body = character_.step(dtS, s.mood, s.amount, walker_, !calm);
+  body.rollDeg += smooth_.roll * kMaxBodyTiltDeg;
+  body.pitchDeg += smooth_.pitch * kMaxBodyTiltDeg;
+  body.yawDeg += smooth_.yaw * kMaxBodyYawDeg;
+  const float speed = s.speed * (1 - (1 - motion::kMoods[s.mood].speed) * s.amount);
+  // Anfahren und Bremsen rundet der Walker selbst ab, er setzt beim Anhalten erst alle Füße hin.
+  return walker_.step(dtS, goal.forward * speed, goal.turnLeft * speed, smooth_.height * kHeightRangeDeg, body);
 }
 
 void Brain::checkFall(servo::Controller& controller, float dtS, const sense::Vec3f* up) {

@@ -1,6 +1,6 @@
 partdown 2
 part "Servokappe" {
-  material "PLA"
+  material "PETG"
   color "#1b1c1f"
   made by print(walls: 2, infill: 15)
   or made by print(process: "SLS"), material "PA12"

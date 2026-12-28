@@ -34,7 +34,9 @@ eyes::Face stateFace(const FaceInput& in) {
   }
   if (in.stateTimeS < 0.5f) return {E::WinkLeft, 0, 0};
   // Der Befehl vom Joystick ist schon da, bevor die Beine weich anlaufen: So schauen die Augen zuerst.
-  return {E::Neutral, in.drive.turnLeft, -in.drive.pitch * 0.8f - std::fmin(in.drive.forward, 0.0f) * 0.3f};
+  const auto unit = [](float v) { return std::fmax(-1.0f, std::fmin(1.0f, v)); };
+  return {in.mood == motion::kMoodHappy ? E::Happy : E::Neutral, unit(in.drive.turnLeft + in.drive.yaw + in.moodLeft),
+          unit(-in.drive.pitch * 0.8f - std::fmin(in.drive.forward, 0.0f) * 0.3f - in.moodUp)};
 }
 
 }  // namespace

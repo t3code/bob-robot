@@ -1,17 +1,17 @@
 {
  "title": "Hüftbügel",
- "format": "3.147",
+ "format": "5.160",
  "target": 3,
  "body": "bracket_fr",
  "inputs": [
   "body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams"
  ],
- "partMaterial": "PLA",
+ "partMaterial": "PETG",
  "madeFor": {
-  "loads": "source=df8lps12166136261;axis=z;parts=067zc,8,2 09s7p,4,0 2blx4,1,0 31uq2,3,0 4w1e5,1,1 5spd7,2,1 9ajza,1,0 bpv4o,2,0 cie9w,4,0 daewe,20,2 dx7hp,8,1 dxdgf,4,0 e4c2i,3,0 et57y,4,1 fqvky,4,1 kk0ms,8,2 ksg22,1,1 mzuct,1,0 ny4rz,22,3 orbws,10,2 qnuvs,1,1 ryhdy,1,1 vxbn6,1,0 wvnjw,1,0 yvlsk,4,1 zmblt,1,0;067zc:contact=-9,40,-4.7,17.3,4.8,30.7 -15.9,9,-4.7,9,4.7,9 -6,35.8,2.1,31.8,15.5,35.8;4w1e5:contact=-9,40,-9,-0.8 -15.9,9,-15.9,9 -6,35.8,23.8,31.8;5spd7:contact=-9,40,-9,-7.8 -15.9,9,-15.9,-15.3 -6,35.8,5.3,21.5;daewe:contact=-9,40,22.1,22.1,25.9,25.9 -15.9,9,-15.9,-15.9,-7,-7 -6,35.8,-1.5,26.1,2.3,29.9;dx7hp:contact=-9,40,-3.3,18.4 -15.9,9,-3.3,3.3 -6,35.8,-6,-1.5;et57y:contact=-9,40,12.5,40 -15.9,9,-15.9,9 -6,35.8,-6,20.5;fqvky:contact=-9,40,16,32.1 -15.9,9,-15.9,-15.9 -6,35.8,-4.5,34.1;kk0ms:contact=-9,40,-9,17.9,8.2,30.1 -15.9,9,-15.9,-11.8,4.7,9 -6,35.8,-5.6,-1.9,27,30.3;ksg22:contact=-9,40,-9,1 -15.9,9,-7.7,9 -6,35.8,-5.2,-1;ny4rz:contact=-9,40,-2.8,20.1,33.2,2.8,27.9,38.8 -15.9,9,-15.9,-2.8,5,2.8,4.1,9 -6,35.8,4.9,27.8,29,12.7,34.6,35.8;orbws:contact=-9,40,-3.2,20.8,3.2,27.2 -15.9,9,-2.8,5.6,2.8,8 -6,35.8,6.1,28.4,11.6,30.8;qnuvs:contact=-9,40,-9,10.3 -15.9,9,-15.9,9 -6,35.8,-1,31.8;ryhdy:contact=-9,40,-9,1 -15.9,9,1.5,9 -6,35.8,31.8,35.5;yvlsk:contact=-9,40,30.4,40 -15.9,9,-11.6,-1.2 -6,35.8,-4.7,35.8;ryhdy:material=PLA;ny4rz:material=304 stainless;067zc:material=304 stainless;kk0ms:material=ABS;dx7hp:material=PA12;body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams=269.6793;#=6h7uh2",
-  "touches": "0=1;0:ryhdy=0.32;0:ny4rz=0.57;0:067zc=1;1=1;1:kk0ms=0.34;1:dx7hp=1;2=0.99;2:daewe=0.44;2:kk0ms=0.99;2:et57y=0.43",
+  "loads": "source=d8kwzvm2166136261@3;axis=z;parts=067zc,8,2 09s7p,4,0 1bzdv,1,0 2blx4,1,0 31uq2,3,0 4w1e5,1,1 5spd7,2,1 9ajza,1,0 bpv4o,2,0 cie9w,4,0 daewe,16,2 dx7hp,8,1 dxdgf,4,0 e4c2i,3,0 et57y,4,1 fqvky,4,1 kk0ms,8,2 ksg22,1,1 mzuct,1,0 ny4rz,22,3 orbws,10,2 qnuvs,1,1 ryhdy,1,1 vxbn6,1,0 wvnjw,1,0 yvlsk,4,1 zmblt,1,0;067zc:contact=-9,40,-4.7,17.3,4.8,30.7 -15.9,9,-4.7,9,4.7,9 -6,35.8,2.1,31.8,15.5,35.8;4w1e5:contact=-9,40,-9,-0.8 -15.9,9,-15.9,9 -6,35.8,23.8,34;5spd7:contact=-9,40,-9,-7.8 -15.9,9,-15.9,-15.9 -6,35.8,5.3,21.5;daewe:contact=-9,40,22.1,22.1,25.9,25.9 -15.9,9,-15.9,-15.9,-7,-7 -6,35.8,-1.5,26.1,2.3,29.9;dx7hp:contact=-9,40,-3.3,18.4 -15.9,9,-3.3,3.3 -6,35.8,-6,-1.5;et57y:contact=-9,40,12.5,40 -15.9,9,-15.9,9 -6,35.8,-6,20.5;fqvky:contact=-9,40,16,32.1 -15.9,9,-15.9,-15.9 -6,35.8,-4.5,34.1;kk0ms:contact=-9,40,-9,17.9,8.2,30.1 -15.9,9,-15.9,-11.8,4.7,9 -6,35.8,-5.6,-1.9,27,30.3;ksg22:contact=-9,40,-9,1 -15.9,9,-7.7,9 -6,35.8,-5.2,-1;ny4rz:contact=-9,40,-2.8,20.1,33.2,2.8,27.9,38.8 -15.9,9,-15.9,-2.8,5,2.8,4.1,9 -6,35.8,4.9,27.8,29,12.7,34.6,35.8;orbws:contact=-9,40,-3.2,20.8,3.2,27.2 -15.9,9,-2.8,5.6,2.8,8 -6,35.8,6.1,28.4,11.6,30.8;qnuvs:contact=-9,40,-9,10.3 -15.9,9,-15.9,9 -6,35.8,-1,31.8;ryhdy:contact=-9,40,-9,1 -15.9,9,1.5,9 -6,35.8,31.8,35.5;yvlsk:contact=-9,40,30.4,40 -15.9,9,-11.6,-1.2 -6,35.8,-4.7,35.8;ryhdy:material=PETG;ny4rz:material=304 stainless;067zc:material=304 stainless;kk0ms:material=ABS;dx7hp:material=PA12;4w1e5:material=PETG;body.grams + lid.grams + bezel.grams + cell_l.grams + cell_r.grams + 8 * hip_servo_fr.grams @ body.grams:g1:67.76143 lid.grams:g1:10.38799 bezel.grams:g1:3.928072 cell_l.grams:g1:46 cell_r.grams:g1:46 hip_servo_fr.grams:g1:13.5=282.0775;qnuvs:layout=8320,0,-31,31,15.4,49,24.9,41.8;4w1e5:layout=6050,0,-31,31,28.9,49,24.9,41.8;ryhdy:layout=3780,0,-31,31,33.7,49,24.9,41.8;bpv4o:layout=2400,9.4,-31,31,8.4,49,24.9,41.8;daewe:layout=669,52.9,-31,31.6,19.5,49,24.9,41.8;kk0ms:layout=8400,54.5,-31,31,12.4,49,24.9,41.8;et57y:layout=10400,82.2,-31,31,-5.8,49,24.9,41.8;making=iyvxux;weighed=s12g5s,1pwshzv 1ofto7u,1pwshzv 1km8gso,1pwshzv li1g6m,3xya6z 1xz3ijs,1fmomfp;#=u2hlhd",
+  "touches": "0=1;0:4w1e5=0.52;0:ryhdy=0.32;0:ny4rz=0.57;0:067zc=1;1=1;1:kk0ms=0.34;1:dx7hp=1;2=0.99;2:daewe=0.44;2:kk0ms=0.99;2:et57y=0.43",
   "strength": "formed=",
-  "answer": "source=df8lps12166136261;axis=z;solid=306742119;strength=1866039302;up=[0,0,1];asked=902836646;seconds=51",
+  "answer": "source=d1tfmo3n2166136261@3;axis=z;solid=727719095;strength=2696579783;up=[0,0,1];asked=902836646;seconds=28",
   "edges": "utyxpl=x 60.7~60.7 14.22~30.35 near max:30.35 max:30.35,y -8.3~-8.3 -13.3~-13.3 near min:-13.3 min:-13.3,z -21.8~-21.8 -2.3~30.7 near min:-2.3 min:-2.3"
  },
  "partBox": [
@@ -20,7 +20,7 @@
  ],
  "partUp": [0,0,1],
  "down": [0,0,-1],
- "seconds": 3600,
+ "loadDuration": "3600 s",
  "clamps": [
   {
    "name": "Lagerbuchse",
@@ -42,8 +42,8 @@
     "ear_room flat [0,-1,0] from [17.76,-13.3,25.72] to [30.35,-13.3,30.7] 0t7z-lpm3-95-@m5m7",
     "throat_low flat [0,-1,0] from [14.74,-13.3,-2.3] to [30.35,-13.3,2.62] 0t7z-lpm3-80-@3vu9"
    ],
-   "through": [60.7,-8.3,-21.8],
-   "newtons": [0,3.45,8.05],
+   "through": ["60.7 mm","-8.3 mm","-21.8 mm"],
+   "force": [0,"3.45 N","8.05 N"],
    "supports": false
   }
  ]

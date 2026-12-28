@@ -1,4 +1,4 @@
-// Oberfläche auf dem AMOLED: fünf Seiten zum Wischen, NOT-HALT immer sichtbar. Läuft als eigener Task.
+// Oberfläche auf dem AMOLED: ein Status-Screen und eine Seite MEHR, NOT-HALT immer sichtbar. Läuft als eigener Task.
 #pragma once
 #include <cstdint>
 
@@ -9,6 +9,7 @@ struct Stats {
   uint32_t worstFrameUs;
   uint32_t modelUs;  // letztes Drahtmodell
   const char* light;  // hell, gedimmt oder aus
+  uint32_t shortTaps;  // kürzer als ein Bild
 };
 
 void begin(bool brownout);  // nach displayPanelBegin(), startet den Task

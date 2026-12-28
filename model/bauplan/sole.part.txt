@@ -3,7 +3,7 @@ part "Sohle" {
   material "TPU"
   color "#33383d"
   made by print(walls: 3, infill: 20)
-  or made by print, material "PLA"
+  or made by print, material "PETG"
   param sole_h: length = 2.2 in 1.6..2.4 "Dicke"
   param tread: length = 0.9 in 0.5..1.2 "Tiefe des Profils"
   param edge_r: length = 0.6 in 0.4..1 "Kantenradius"
