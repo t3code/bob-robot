@@ -32,7 +32,7 @@ Der Nutzer möchte das 3D-Modell weiter so bequem bearbeiten wie bisher: im Brow
 | Controller | Waveshare ESP32-S3-Touch-AMOLED-1.64, Display oben, bündig, 4 Schrauben |
 | Servos | 8 × Miuzei MF90, selbst nachgemessen |
 | Servomaße | 18 mm vom Gehäuseboden bis unter die Laschen, Laschen 2,7 mm dick, Lochabstand rund 28 mm (gemessen 28,3, im Modell 27,6), 32,6 mm über die Laschen |
-| Servokabel | 1,2 mm dick, Nut nur auf der Seite ohne Achse |
+| Servokabel | 1,2 mm dick, kommt auf der Seite der **Achse** heraus (am echten MF90 bestätigt, 29.12.2026). Dort sitzt die Nut, im Rumpf also zu Bug und Heck hin |
 | Servohebel | einarmig, 21,7 mm, Tasche 0,2 mm größer |
 | Kugellager | F693ZZ, 3 × 8 × 4 mm mit Flansch |
 | Augen | OLED 0,96 Zoll, 128 × 64 |
@@ -41,7 +41,7 @@ Der Nutzer möchte das 3D-Modell weiter so bequem bearbeiten wie bisher: im Brow
 | Spannung Servos | 1 × Mini560, 5 V fest, 4 A dauerhaft, rund 29 × 18 × 5,4 mm, nur für die acht Servos |
 | Spannung Controller | 1 × Mini-360 auf 5 V, 17 × 11 mm, nur für den Controller. Für langen Schlaf wäre ein Wandler mit wenig Ruhestrom besser |
 | Laden | 2S-Ladegerät für Li-Ion (8,4 V, 1 A) an P+/P−, Buchse noch nicht im Modell |
-| Kontakte | 0,3 mm Blech, in 0,5-mm-Schlitze gesteckt |
+| Kontakte | 0,3 mm Blech, in 0,8-mm-Schlitze gesteckt (erster gedruckter Rumpf: 0,5 mm) |
 | Schrauben | Liste in `docs/MONTAGE.md`, vier Einschmelzmuttern M2 für den Deckel (angenommen 4 mm lang, 3,2 mm außen, noch nachmessen), keine Stoppmuttern |
 
 ## Druck
@@ -84,10 +84,10 @@ Bambu P1S, fünf Platten nach Farben. **Material: PETG**, nur die Sohlen sind TP
 | Hüftbügel | 5,19-fach |
 | Beingabel | 3,27-fach |
 | Strebe | 11,9-fach |
-| Rumpf, 4 Wände, 40 % Füllung (Druckdatei) | 2,75-fach, knapp unter dem Ziel, so gewollt |
-| Rumpf, 4 Wände, 100 % Füllung | 3,5-fach |
+| Rumpf, 4 Wände, 40 % Füllung (Druckdatei) | rund 3,2-fach, je nach Rechennetz 3,0 bis 3,35 (der erste gedruckte Rumpf: 2,75-fach) |
+| Rumpf, 4 Wände, 100 % Füllung | 3,5-fach (vor der Verstärkung gerechnet) |
 
-Ziel ist jeweils mindestens das 3-Fache der angenommenen Last. Der Rumpf hat am wenigsten Reserve, also bei Änderungen dort immer neu rechnen.
+Ziel ist jeweils mindestens das 3-Fache der angenommenen Last. Der Rumpf hat mit am wenigsten Reserve, also bei Änderungen dort immer neu rechnen. Schwächste Stelle ist der Steg, an dem die innere Lasche der Hüftservos anliegt, dort wo er in der Taille auf die Außenwand trifft. Deshalb sind die Querwände darunter 3,8 mm dick, und die Innenwand der Taille geht bis zum Boden.
 
 ## Offen
 

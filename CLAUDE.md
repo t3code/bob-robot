@@ -18,19 +18,15 @@ Vierbeiniger Desktop-Roboter, 8 Servos, ESP32-S3 mit AMOLED-Touchdisplay, OLED-A
 9. Locker und kurz antworten. Bei einer Frage nur antworten und nichts ändern. Genau das umsetzen, was gesagt wurde, weitere Ideen nur kurz nennen.
 10. Seit dem 27.12.2026 wird nur noch hier entwickelt. Stand davor: erster Git-Commit (lokal auch `archiv/`). Der Name ist **BOB**, auch wenn das Übergabepaket „Laufroboter“ sagt.
 
-## Aktueller Stand (28.12.2026)
+## Aktueller Stand (29.12.2026)
 
 Bei Änderungen am Stand hier mitpflegen.
 
 - **Firmware 0.7:** Phasen 0 bis 7 sind in Software fertig, alle Prüfungen in `tools/ci.py` grün. **Phase 8 erst nach Freigabe des Nutzers beginnen.**
-- **Am echten Roboter ungeprüft:** Servos (nicht angeschlossen, nicht kalibriert), Laufen, Gesten. Auch die schnelleren Display-Tasten hat noch kein Finger bestätigt: MEHR rund zehnmal antippen.
+- **Am echten Roboter ungeprüft:** Servos (nicht angeschlossen, nicht kalibriert), Laufen, Gesten. Die schnelleren Display-Tasten hat der Nutzer bestätigt (28.12.2026).
 - **Board:** V1.1 an COM14, Seriennummer in `board.local` (nie committen). Andere ESP32 am PC (COM6, COM10, COM34) nie flashen.
 - **Druck:** alles PETG, nur die Sohlen TPU. Der weiße Rumpf ist gedruckt und brauchbar. Displayrahmen und Beingabeln sind auf Wunsch schwarz (Platte 5).
-- **Zuletzt am Modell geändert:** Der Kragen der vorderen Blende ist ein eigener flacher Ring. Der Displayrahmen wird auf vier konische Zapfen am Deckel geklebt statt geschraubt. Deckel und Rahmen müssen beide aus dieser Version sein (Platte 1 und 5). Die geänderten Platten wurden noch nicht in Bambu Studio geöffnet.
-
-**Wartet auf eine Antwort des Nutzers:**
-- Schraubstelle der Hüftservos im Rumpf: 2 mm dicker geht nicht, unter der Mutter sind nur 1,4 mm bis zum Servo. Vorschlag: Wand 1,5 statt 1,0 mm (M3 × 8 bleibt), oder M3-Einschmelzmutter. Hilft erst bei einem neuen Rumpf. Noch nichts geändert.
-- Displayrahmen und Beingabeln auch im 3D-Modell schwarz färben?
+- **Zuletzt am Modell geändert:** Der Kragen der vorderen Blende ist ein eigener flacher Ring. Der Displayrahmen wird auf vier konische Zapfen am Deckel geklebt statt geschraubt. Deckel und Rahmen müssen beide aus dieser Version sein (Platte 1 und 5). Die Wand über den Hüftmuttern im Rumpf ist 1,5 statt 1,0 mm dick, mehr geht wegen des Servos nicht (0,9 mm Luft). Dazu sind die inneren Servostege besser abgestützt (Reserve rund 3,2 statt 2,75, je nach Rechennetz 3,0 bis 3,35). Die Kabelnuten der Hüftservos sitzen jetzt auf der Achsseite (Bug und Heck), vorher waren sie falsch herum. Die Schlitze für die Kontaktbleche sind 0,8 statt 0,5 mm breit. Der Nutzer hat noch den ersten gedruckten Rumpf ohne diese vier Änderungen: Dort muss die Nut von Hand in den äußeren Steg gefeilt werden (rund 5 mm breit, 0,5 bis 0,8 mm tief), sonst passt der Servo nicht richtig herum hinein. Displayrahmen und Beingabeln sind auch im Modell schwarz. Die geänderten Platten wurden noch nicht in Bambu Studio geöffnet.
 
 **Werkzeug für Modell und Platten** (nur lokal, nicht im Git):
 - `.tmp/modell/project` ist die Arbeitskopie des Bauplans. Vor einer Änderung mit dem Artefakt vergleichen (`get_artifact`, `list_files`, `read_file`), danach mit `publish_files` (`mode: patch`, `base_version`) aktualisieren.
@@ -43,7 +39,7 @@ Bei Änderungen am Stand hier mitpflegen.
 Artefakt „Vierbeiniger Laufroboter“ (Typ 3D Builds): https://claude.ai/artifact/NK1aX8fTg9H4kYTocgDSzK
 
 - **Wunsch des Nutzers, bitte erhalten:** Er bearbeitet das Modell im Browser: Teile anklicken, sagen, was sich ändern soll, Gelenke bewegen, messen. Nicht in ein anderes CAD-Format umziehen, keinen eigenen 3D-Betrachter bauen, immer dasselbe Artefakt aktualisieren.
-- Vor jeder Änderung den aktuellen Stand lesen, denn er ändert auch direkt dort. Klappt der Zugriff nicht, das sagen. Es ist nur mit dem claude.ai-Konto des Nutzers erreichbar, dem es gehört. Bei „not found“ ist das falsche Konto angemeldet. Letzter Abgleich mit `model/bauplan/`: 28.12.2026, Version `1798424295-6eef`, Bauteile identisch.
+- Vor jeder Änderung den aktuellen Stand lesen, denn er ändert auch direkt dort. Klappt der Zugriff nicht, das sagen. Es ist nur mit dem claude.ai-Konto des Nutzers erreichbar, dem es gehört. Bei „not found“ ist das falsche Konto angemeldet. Letzter Abgleich mit `model/bauplan/`: 29.12.2026, Version `1798502318-dfea`, Bauteile identisch.
 - `model/bauplan/` ist eine Sicherung des Bauplans, maßgeblich ist das Artefakt.
 - Ändern sich Beinlängen, Gelenkpunkte, Drehbereiche oder Massen, müssen `model/kinematics.json`, Netze, Drahtmodell, `sim/bob.xml`, `sim/bob_ref.py` und `firmware/lib/motion/geometry.h` nachgezogen werden, danach `sim/make_vectors.py`, `tools/gen_gestures.py` und `tools/ci.py`. Bei Klipsen, Radien oder Deckel nicht.
 

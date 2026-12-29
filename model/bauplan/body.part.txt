@@ -207,9 +207,9 @@ part "Rumpf" {
     roots = (near_roots + far_roots) & ring
   }
   roots = extrude(root_plan, 20.4)
-  // Querwände zur Taille, sie verbinden Boden, Längswand, Außenwand und Steg
+  // Querwände zur Taille, sie verbinden Boden, Längswand, Außenwand und Steg. Sie stützen den ganzen Steg, sonst reißt er zuerst an der Außenwand
   sketch web_plan on xy(0) {
-    near_webs = rect(34, 2.2, center: [26.203, 8.434], turn: -12 deg) + rect(34, 2.2, center: [26.203, -8.434], turn: 12 deg) + rect(34, 2.2, center: [-26.203, 8.434], turn: 12 deg) + rect(34, 2.2, center: [-26.203, -8.434], turn: -12 deg)
+    near_webs = rect(34, 3.8, center: [26.037, 7.652], turn: -12 deg) + rect(34, 3.8, center: [26.037, -7.652], turn: 12 deg) + rect(34, 3.8, center: [-26.037, 7.652], turn: 12 deg) + rect(34, 3.8, center: [-26.037, -7.652], turn: -12 deg)
     side_r = rect(40, 110, center: [39.2, 0])
     side_l = rect(40, 110, center: [-39.2, 0])
     webs = near_webs & (side_r + side_l) & outline_shape(1)
@@ -221,7 +221,7 @@ part "Rumpf" {
   sketch end_rear_view on xz(-36) { wall = polygon([[-19.4, 0], [19.4, 0], [19.4, 26.4], [13.5, 20.5], [-13.5, 20.5], [-19.4, 26.4]]) }
   end_rear = extrude(end_rear_view, 2, both: true)
   // Zweite Wand hinter jeder Stirnwand, dazwischen ein oben offener Schlitz für das Kontaktblech. Vorn zwei getrennte Schlitze für Plus und Minus, hinten ein breiter für die Brücke
-  param slot_w: length = 0.5 in 0.4..0.8 "Breite des Schlitzes, Blech 0,3 mm"
+  param slot_w: length = 0.8 in 0.5..0.8 "Breite des Schlitzes, Blech 0,3 mm. Gedruckt wird er etwas enger"
   param slot_z: length = 8 in 7..12 "Boden des Schlitzes"
   sketch back_wall_front_view on xz(37.4) { wall = polygon([[-17, slot_z - 1.5], [17, slot_z - 1.5], [17, 24], [13.5, 20.5], [-13.5, 20.5], [-17, 24]]) }
   back_wall_front = extrude(back_wall_front_view, 1.2, both: true)
@@ -235,9 +235,9 @@ part "Rumpf" {
   // Zwei Böcke zwischen den Hüftservos für die Schrauben der Akkuklappe, die Muttern liegen oben in Sechskanttaschen
   sketch door_boss_plan on xy(0) { bosses = polygon([[19.5, 9.8], [33.8, 6.8], [33.8, -6.8], [19.5, -9.8]]) + polygon([[-19.5, 9.8], [-33.8, 6.8], [-33.8, -6.8], [-19.5, -9.8]]) }
   door_bosses = extrude(door_boss_plan, 8.2)
-  // Innen dickere Wand in der Taille, außen liegt dort das versenkte Feld
-  sketch waist_pad_plan on xy(8) { pads = repeat(rect(1.8, 16), at: [[32.6, 0], [-32.6, 0]]) }
-  waist_pads = extrude(waist_pad_plan, 22)
+  // Innen dickere Wand in der Taille, außen liegt dort das versenkte Feld. Sie geht bis zum Boden und reicht in die Querwände
+  sketch waist_pad_plan on xy(0) { pads = repeat(rect(1.8, 18), at: [[32.6, 0], [-32.6, 0]]) }
+  waist_pads = extrude(waist_pad_plan, 30)
   // Verstärkung um jede Hüftschraube, als Steg von Schräge zu Schräge
   sketch pad_plan on xy(27.8) { pads = repeat(circle(d: 12), at: mirrored([[31, 31]], across: both)) + rect(14.6, 11.4, center: [30.7, 31.06], turn: -12 deg) + rect(14.6, 11.4, center: [30.7, -31.06], turn: 12 deg) + rect(14.6, 11.4, center: [-30.7, 31.06], turn: 12 deg) + rect(14.6, 11.4, center: [-30.7, -31.06], turn: -12 deg) }
   pads = extrude(pad_plan, 2.2)
@@ -251,24 +251,24 @@ part "Rumpf" {
   sketch well_plan on xy(shelf_z) { wells = rect(12.7, 32.8, center: [29.884, 25.747], turn: -12 deg) + rect(12.7, 32.8, center: [29.884, -25.747], turn: 12 deg) + rect(12.7, 32.8, center: [-29.884, 25.747], turn: 12 deg) + rect(12.7, 32.8, center: [-29.884, -25.747], turn: -12 deg) }
   wells = cut(well_plan, depth: shelf_z + 5)
   sketch window_plan on xy(27.4) {
-    cases = rect(12.75, 23.6, center: [29.936, 25.992], turn: -12 deg) + rect(12.75, 23.6, center: [29.936, -25.992], turn: 12 deg) + rect(12.75, 23.6, center: [-29.936, 25.992], turn: 12 deg) + rect(12.75, 23.6, center: [-29.936, -25.992], turn: -12 deg)
-    // Kabelnut nur auf der Seite ohne Achse. Der Schacht hat zur Achse hin 0,5 mm Luft extra, dorthin rückt der Servo beim Einfädeln, die Laschen halten ihn danach mittig
-    wires = rect(4.4, 3.35, center: [27.665, 15.305], turn: -12 deg) + rect(4.4, 3.35, center: [27.665, -15.305], turn: 12 deg) + rect(4.4, 3.35, center: [-27.665, 15.305], turn: 12 deg) + rect(4.4, 3.35, center: [-27.665, -15.305], turn: -12 deg)
+    cases = rect(12.75, 23.6, center: [29.832, 25.503], turn: -12 deg) + rect(12.75, 23.6, center: [29.832, -25.503], turn: 12 deg) + rect(12.75, 23.6, center: [-29.832, 25.503], turn: 12 deg) + rect(12.75, 23.6, center: [-29.832, -25.503], turn: -12 deg)
+    // Kabelnut auf der Seite der Achse, dort kommt das Kabel aus dem Servo, also zu Bug und Heck hin. Gegenüber hat der Schacht 0,5 mm Luft extra, dorthin rückt der Servo beim Einfädeln, die Laschen halten ihn danach mittig
+    wires = rect(4.4, 3.35, center: [32.102, 36.184], turn: -12 deg) + rect(4.4, 3.35, center: [32.102, -36.184], turn: 12 deg) + rect(4.4, 3.35, center: [-32.102, 36.184], turn: 12 deg) + rect(4.4, 3.35, center: [-32.102, -36.184], turn: -12 deg)
     windows = cases + wires
   }
   servo_windows = cut(window_plan, depth: 20)
   // Einführschräge für das Kabel an der Unterkante der Nut
-  sketch wire_in_rr on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [27.618, 15.085], turn: -12 deg) }
-  sketch wire_up_rr on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [27.665, 15.305], turn: -12 deg) }
+  sketch wire_in_rr on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [32.150, 36.409], turn: -12 deg) }
+  sketch wire_up_rr on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [32.102, 36.184], turn: -12 deg) }
   wire_lead_rr = cut(loft: [wire_in_rr, wire_up_rr])
-  sketch wire_in_fr on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [27.618, -15.085], turn: 12 deg) }
-  sketch wire_up_fr on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [27.665, -15.305], turn: 12 deg) }
+  sketch wire_in_fr on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [32.150, -36.409], turn: 12 deg) }
+  sketch wire_up_fr on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [32.102, -36.184], turn: 12 deg) }
   wire_lead_fr = cut(loft: [wire_in_fr, wire_up_fr])
-  sketch wire_in_rl on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [-27.618, 15.085], turn: 12 deg) }
-  sketch wire_up_rl on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [-27.665, 15.305], turn: 12 deg) }
+  sketch wire_in_rl on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [-32.150, 36.409], turn: 12 deg) }
+  sketch wire_up_rl on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [-32.102, 36.184], turn: 12 deg) }
   wire_lead_rl = cut(loft: [wire_in_rl, wire_up_rl])
-  sketch wire_in_fl on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [-27.618, -15.085], turn: -12 deg) }
-  sketch wire_up_fl on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [-27.665, -15.305], turn: -12 deg) }
+  sketch wire_in_fl on xy(shelf_z - 0.01) { lead = rect(5.4, 3.8, center: [-32.150, -36.409], turn: -12 deg) }
+  sketch wire_up_fl on xy(shelf_z + 0.9) { lead = rect(4.4, 3.35, center: [-32.102, -36.184], turn: -12 deg) }
   wire_lead_fl = cut(loft: [wire_in_fl, wire_up_fl])
   // Löcher für die Laschenschrauben, Abstand 27,6 mm
   sketch ear_plan on xy(shelf_z) { ears = repeat(circle(d: 1.7), at: [[32.753, 39.246], [32.753, -39.246], [-32.753, 39.246], [-32.753, -39.246], [27.014, 12.249], [27.014, -12.249], [-27.014, 12.249], [-27.014, -12.249]]) }
@@ -442,14 +442,29 @@ part "Rumpf" {
   sketch bms_high_left on xy(bms_z + 2.5) { slot = rect(4.3, 1.7, center: [-20.75, bms_y + 0.85]) }
   bms_seat_left = cut(loft: [bms_low_left, bms_high_left])
 
-  // Hüftschrauben M3, die Mutter liegt innen dicht unter der Oberseite
-  sketch hip_plan on xy(20) { bores = repeat(circle(d: 3.3), at: mirrored([[31, 31]], across: both)) }
-  hip_bores = cut(hip_plan, both: true, depth: 30)
-  sketch hip_nut_plan on xy(30.8) { nuts = repeat(ngon(6, across: 5.7), at: mirrored([[31, 31]], across: both)) }
-  hip_nuts = cut(hip_nut_plan, depth: 5)
   // Feine Rille, so liegt nur der Innenring des Kugellagers auf
   sketch ring_plan on xy(33) { rings = repeat(circle(d: 10.4) - circle(d: 4.9), at: mirrored([[31, 31]], across: both)) }
   bearing_rings = cut(ring_plan, depth: 1.5)
+  // Fase mit rund 45 Grad am Lagersitz, vom Grund der Rille bis an die Kante der Auflage. Die Auflage selbst bleibt 4,9 mm breit
+  sketch seat_low_rr on xy(31.5) { cone = circle(d: 5.46, center: [31, 31]) }
+  sketch seat_high_rr on xy(top_z) { cone = circle(d: 4.9, center: [31, 31]) }
+  seat_bevel_rr = loft([seat_low_rr, seat_high_rr])
+  sketch seat_low_fr on xy(31.5) { cone = circle(d: 5.46, center: [31, -31]) }
+  sketch seat_high_fr on xy(top_z) { cone = circle(d: 4.9, center: [31, -31]) }
+  seat_bevel_fr = loft([seat_low_fr, seat_high_fr])
+  sketch seat_low_rl on xy(31.5) { cone = circle(d: 5.46, center: [-31, 31]) }
+  sketch seat_high_rl on xy(top_z) { cone = circle(d: 4.9, center: [-31, 31]) }
+  seat_bevel_rl = loft([seat_low_rl, seat_high_rl])
+  sketch seat_low_fl on xy(31.5) { cone = circle(d: 5.46, center: [-31, -31]) }
+  sketch seat_high_fl on xy(top_z) { cone = circle(d: 4.9, center: [-31, -31]) }
+  seat_bevel_fl = loft([seat_low_fl, seat_high_fl])
+
+  // Hüftschrauben M3, die Mutter liegt innen dicht unter der Oberseite. Mehr als 1,5 mm Wand geht nicht: Unter der Mutter bleiben dann noch 0,9 mm bis zum Hüftservo
+  param hip_wall: length = 1.5 in 1..1.5 "Wand über den Hüftmuttern"
+  sketch hip_plan on xy(20) { bores = repeat(circle(d: 3.3), at: mirrored([[31, 31]], across: both)) }
+  hip_bores = cut(hip_plan, both: true, depth: 30)
+  sketch hip_nut_plan on xy(top_z - hip_wall) { nuts = repeat(ngon(6, across: 5.7), at: mirrored([[31, 31]], across: both)) }
+  hip_nuts = cut(hip_nut_plan, depth: 6 - hip_wall)
 
   // Halterung für beide Wandler auf der Decke über den Zellen. Die Platinen kommen schräg unter die festen Haken auf der einen Seite und rasten auf der anderen an einem einzelnen Klips in der Mitte ein. Er greift nur knapp über den Rand, bei Bedarf hilft ein Tropfen Kleber
   param clip_lift: length = 1 in 0.8..1.4 "Luft unter den Platinen"
@@ -532,8 +547,8 @@ part "Rumpf" {
   frame eyes_seat = place(origin: [0, -46.1, eye_foot_z + 27.8], z: [0, -1, 0], x: [-1, 0, 0])
   frame visor_front_seat = place(origin: [0, inset - 50.4, eye_z], z: [0, -1, 0], x: [1, 0, 0])
   frame visor_rear_seat = place(origin: [0, 50.4 - inset, eye_z], z: [0, 1, 0], x: [-1, 0, 0])
-  frame nut_fl = place(origin: [-31, -31, 30.8], z: [0, 0, -1], x: [1, 0, 0])
-  frame nut_fr = place(origin: [31, -31, 30.8], z: [0, 0, -1], x: [1, 0, 0])
-  frame nut_rl = place(origin: [-31, 31, 30.8], z: [0, 0, -1], x: [1, 0, 0])
-  frame nut_rr = place(origin: [31, 31, 30.8], z: [0, 0, -1], x: [1, 0, 0])
+  frame nut_fl = place(origin: [-31, -31, top_z - hip_wall], z: [0, 0, -1], x: [1, 0, 0])
+  frame nut_fr = place(origin: [31, -31, top_z - hip_wall], z: [0, 0, -1], x: [1, 0, 0])
+  frame nut_rl = place(origin: [-31, 31, top_z - hip_wall], z: [0, 0, -1], x: [1, 0, 0])
+  frame nut_rr = place(origin: [31, 31, top_z - hip_wall], z: [0, 0, -1], x: [1, 0, 0])
 }
