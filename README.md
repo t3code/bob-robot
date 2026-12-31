@@ -42,6 +42,12 @@ Wer jetzt schon nachbaut, sollte mit Änderungen an Teilen und Firmware rechnen.
 
 Maße, Pins und Entscheidungen stehen in [docs/PROJEKTSTAND.md](docs/PROJEKTSTAND.md) und [CLAUDE.md](CLAUDE.md).
 
+### Schaltplan
+
+[![Schaltplan: Akku, Schutzplatine, zwei Spannungswandler, Controller, Augen-OLED und acht Servos](docs/schaltplan.svg)](docs/schaltplan.svg)
+
+Zum Vergrößern anklicken. Der Augen-Anschluss ist am Board getestet, der Rest ist geplant und noch nicht zusammen in Betrieb. Gestrichelt ist, was noch nicht entschieden ist: Hauptschalter und Ladebuchse. Auch der Wert der Sicherung steht noch nicht fest.
+
 ### Sicherheit
 
 - **Akku:** Li-Ion-Zellen können bei Kurzschluss oder falscher Polung brennen. Lass Schutzplatine, Sicherung und Verdrahtung von jemandem mit Akku-Erfahrung prüfen.
