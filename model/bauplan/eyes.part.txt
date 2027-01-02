@@ -24,7 +24,7 @@ part "OLED-Modul 0,96 Zoll" {
   header = extrude(header_plan, 2.6)
   color header.sides "#22262a"
   // Beispiel für die Anzeige: zwei Augen
-  sketch eye_plan on xy(0) { eyes = repeat(rect(5.6, 7.6, corner: 2.4), at: [[-5.4, board_h - 13.4], [5.4, board_h - 13.4]]) }
+  sketch eye_plan on xy(0) { eyes = repeat(rect(5.6, 7.6, corner: 2.4), at: [[-5.4, board_h - 12.4], [5.4, board_h - 12.4]]) }
   eye_mark = extrude(eye_plan, 0.05)
   color eye_mark.top "#5fe0ff"
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])

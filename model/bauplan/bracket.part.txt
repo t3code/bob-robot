@@ -94,9 +94,7 @@ part "Hüftbügel" {
   knee_bore = cut(knee_bore_plan, both: true, depth: 6)
   sketch knee_nut_plan on xz(-yb(3)) { nut = move(ngon(6, across: 5.7), by: [24, knee_z]) }
   knee_nut = cut(knee_nut_plan, both: true, depth: 4)
-  // Feine Rille, so liegt nur der Innenring des Kugellagers auf
-  sketch ring_plan on xz(-yb(0)) { ring = move(circle(d: 10.4) - circle(d: 4.9), by: [24, knee_z]) }
-  bearing_ring = cut(ring_plan, both: true, depth: 0.6)
+  // Die Rückseite ist am Lager ganz eben, sie liegt beim Drucken auf dem Druckbett. Den Abstand zum Kugellager hält eine Passscheibe
   // Schlitz für die Strebe
   sketch link_gap_plan on xz(-yb(15.4)) { round_room = circle(d: 9.6, center: [36, ear_z])
     below = polygon([[31.2, ear_z], [32.2, ear_z - 5.5], [50, ear_z - 5.5], [50, 45], [36, 45], [31.2, ear_z + 2.5]])
@@ -145,7 +143,7 @@ part "Hüftbügel" {
 
   // Unten Servohebel, von außen eingelegt. Die Servowelle sitzt in einem geschlossenen runden Auge
   // Der Servohebel ist 21,7 mm lang, an der Welle 6,7 mm und an der Spitze etwa 3,7 mm breit. Er soll sich stramm eindrücken lassen
-  param horn_fit: length = 0.55 in 0..1.2 "Luft um den Servohebel, beide Seiten zusammen"
+  param horn_fit: length = 0.3 in 0..1.2 "Luft um den Servohebel, beide Seiten zusammen"
   param horn_z: length = 4.3 in 4..4.5 "Hebel unter dem Gehäuseboden, er steht unten 0,3 mm vor und lässt oben Luft zum Servoturm"
   sketch horn_plan on xy(-horn_z) { horn = slot(from: [0, 0], to: [16.5, 0], width: 6.7 + horn_fit, end_width: 3.7 + horn_fit) }
   horn_bed = cut(horn_plan, depth: 4)
@@ -159,7 +157,7 @@ part "Hüftbügel" {
   keyhole = cut(hub_plan, depth: 6)
 
   // Einführnut im unteren Arm: so lässt sich der Bügel bei eingebautem Hüftservo gerade aufschieben, die Welle gleitet hindurch
-  param way_h: length = 2.9 in 2.7..3 "Tiefe der Einführnut für die Servowelle"
+  param way_h: length = 1.9 in 1.5..4 "Tiefe der Einführnut für die Servowelle"
   // Eine Flanke steht 45 Grad schräg, so druckt die Nut ohne Stützen
   sketch way_view on yz(-6) { way = polygon([[side * 2.7, -1], [side * 2.7, -2 - way_h], [-side * 2.7, -2 - way_h], [-side * (3.7 + way_h), -1]]) }
   shaft_way = cut(way_view, both: true, depth: 12)
@@ -174,6 +172,7 @@ part "Hüftbügel" {
   frame cap_seat = place(origin: [0, yb(9 + front_q - 24.15), 0], z: [0, 0, 1], x: [1, 0, 0])
   frame servo = place(origin: [24, yb(lug_q), knee_z], z: [0, -side, 0], x: [0, 0, -1])
   frame knee = place(origin: [24, 0, knee_z], z: [0, 1, 0], x: [1, 0, 0])
+  frame knee_washer = place(origin: [24, yb(0), knee_z], z: [0, side, 0], x: [1, 0, 0])
   frame knee_nut_seat = place(origin: [24, yb(1), knee_z], z: [0, -side, 0], x: [1, 0, 0])
   frame ear = place(origin: [36, yb(15.4), ear_z], z: [0, 1, 0], x: [1, 0, 0])
   frame ear_screw = place(origin: [36, yb(front_q), ear_z], z: [0, -side, 0], x: [1, 0, 0])

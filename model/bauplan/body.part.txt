@@ -301,11 +301,11 @@ part "Rumpf" {
   rear_port = cut(port_plan, depth: 30)
 
   // Fach für das OLED-Modul hinter der Front, es wird von oben eingeschoben, die Pins zeigen nach unten
-  param eye_foot_z: length = 0.5 in 0.4..2.2 "Auflage des OLED-Moduls"
+  param eye_foot_z: length = 2 in 0.4..2.2 "Auflage des OLED-Moduls"
   param eye_w: length = 28.3 in 27.7..28.6 "Breite des Fachs für das OLED"
   sketch eye_plan on xy(29.4) { slot_room = rect(eye_w, 4.4, center: [0, -44]) }
   eye_pocket = cut(eye_plan, depth: 29.4 - 4.3)
-  // Unten steht die Platine leicht im Boden, so bleibt über ihr Platz für das vertiefte Feld im Deckel
+  // Die Platine steht so hoch, dass das Bild in der Fenstermitte liegt. Ihre Oberkante reicht in eine Tasche im Deckel
   sketch eye_low_plan on xy(5) { foot_room = rect(eye_w, 3.4, center: [0, -43.5]) + rect(20, 4.4, center: [0, -39.9], corner: 0.6) }
   eye_foot = cut(eye_low_plan, depth: 5 - eye_foot_z)
   // Zwei Führungen halten die Platine an den Rändern. Sie wachsen mit 45 Grad aus der Frontwand, so drucken sie ohne Stützen
@@ -341,37 +341,46 @@ part "Rumpf" {
   eye_window = cut(eye_window_plan, depth: 8)
 
   // Liegendes Feld in jeder Taille, an beiden Enden halbrund. Es läuft über beide Knicke der Wand und nimmt ihr die Höhe
-  sketch belt_r_top on yz(35.3) { field = rect(16.0367, 11, center: [0, 14.2]) }
-  sketch belt_r_low on yz(34) { field = rect(16.311, 8.4, center: [0, 14.2]) }
-  belt_r = cut(loft: [belt_r_top, belt_r_low])
-  frame wing_ra_plane = place(origin: [35.2934, 7.9874, 0], z: [0.978, -0.2086, 0], x: [0.2086, 0.978, 0])
-  sketch wing_ra_top on wing_ra_plane { field = path([0.0216, 8.7], line([3.945, 8.7]), arc([3.945, 19.7], through: [9.445, 14.2]), line([0.0216, 19.7])) }
-  frame wing_ra_deep = place(origin: [34.022, 8.2586, 0], z: [0.978, -0.2086, 0], x: [0.2086, 0.978, 0])
-  sketch wing_ra_low on wing_ra_deep { field = path([-0.1155, 10.0], line([3.945, 10.0]), arc([3.945, 18.4], through: [8.145, 14.2]), line([-0.1155, 18.4])) }
+  // In der Mitte folgt es der Wand samt ihrem runden Knick in gleichem Abstand, so läuft die Kante ohne Kerbe durch
+  sketch belt_r_foot on xy(8.7) { field = polygon([[38.000000000, -10.600000000], [35.850593091, -10.600000000], [35.300000000, -8.018364784], [35.300000000, 8.018364784], [35.850593091, 10.600000000], [38.000000000, 10.600000000]], corner: [0, 0, 5.7, 5.7, 0, 0]) }
+  sketch belt_r_low on xy(9.7) { field = polygon([[38.000000000, -10.600000000], [34.828103300, -10.600000000], [34.300000000, -8.123815502], [34.300000000, 8.123815502], [34.828103300, 10.600000000], [38.000000000, 10.600000000]], corner: [0, 0, 6.7, 6.7, 0, 0]) }
+  sketch belt_r_high on xy(18.7) { field = polygon([[38.000000000, -10.600000000], [34.828103300, -10.600000000], [34.300000000, -8.123815502], [34.300000000, 8.123815502], [34.828103300, 10.600000000], [38.000000000, 10.600000000]], corner: [0, 0, 6.7, 6.7, 0, 0]) }
+  sketch belt_r_top on xy(19.7) { field = polygon([[38.000000000, -10.600000000], [35.850593091, -10.600000000], [35.300000000, -8.018364784], [35.300000000, 8.018364784], [35.850593091, 10.600000000], [38.000000000, 10.600000000]], corner: [0, 0, 5.7, 5.7, 0, 0]) }
+  belt_r = cut(belt_r_high, depth: 9)
+  belt_r_under = cut(loft: [belt_r_foot, belt_r_low])
+  belt_r_over = cut(loft: [belt_r_high, belt_r_top])
+  frame wing_ra_plane = place(origin: [35.293396219, 7.987400806, 0], z: [0.9780048745, -0.2085820351, 0], x: [0.2085820351, 0.9780048745, 0])
+  sketch wing_ra_top on wing_ra_plane { field = path([1.2, 8.7], line([3.945, 8.7]), arc([3.945, 19.7], through: [9.445, 14.2]), line([1.2, 19.7])) }
+  frame wing_ra_deep = place(origin: [34.315398360, 8.196015734, 0], z: [0.9780048745, -0.2085820351, 0], x: [0.2085820351, 0.9780048745, 0])
+  sketch wing_ra_low on wing_ra_deep { field = path([1.2, 9.7], line([3.945, 9.7]), arc([3.945, 18.7], through: [8.445, 14.2]), line([1.2, 18.7])) }
   wing_ra = cut(loft: [wing_ra_top, wing_ra_low])
-  frame wing_rb_plane = place(origin: [35.2934, -7.9874, 0], z: [0.978, 0.2086, 0], x: [0.2086, -0.978, 0])
-  sketch wing_rb_top on wing_rb_plane { field = path([0.0216, -8.7], line([3.945, -8.7]), arc([3.945, -19.7], through: [9.445, -14.2]), line([0.0216, -19.7])) }
-  frame wing_rb_deep = place(origin: [34.022, -8.2586, 0], z: [0.978, 0.2086, 0], x: [0.2086, -0.978, 0])
-  sketch wing_rb_low on wing_rb_deep { field = path([-0.1155, -10.0], line([3.945, -10.0]), arc([3.945, -18.4], through: [8.145, -14.2]), line([-0.1155, -18.4])) }
+  frame wing_rb_plane = place(origin: [35.293396219, -7.987400806, 0], z: [0.9780048745, 0.2085820351, 0], x: [0.2085820351, -0.9780048745, 0])
+  sketch wing_rb_top on wing_rb_plane { field = path([1.2, -8.7], line([3.945, -8.7]), arc([3.945, -19.7], through: [9.445, -14.2]), line([1.2, -19.7])) }
+  frame wing_rb_deep = place(origin: [34.315398360, -8.196015734, 0], z: [0.9780048745, 0.2085820351, 0], x: [0.2085820351, -0.9780048745, 0])
+  sketch wing_rb_low on wing_rb_deep { field = path([1.2, -9.7], line([3.945, -9.7]), arc([3.945, -18.7], through: [8.445, -14.2]), line([1.2, -18.7])) }
   wing_rb = cut(loft: [wing_rb_top, wing_rb_low])
-  sketch belt_l_top on yz(-35.3) { field = rect(16.0367, 11, center: [0, 14.2]) }
-  sketch belt_l_low on yz(-34) { field = rect(16.311, 8.4, center: [0, 14.2]) }
-  belt_l = cut(loft: [belt_l_top, belt_l_low])
-  frame wing_la_plane = place(origin: [-35.2934, 7.9874, 0], z: [-0.978, -0.2086, 0], x: [-0.2086, 0.978, 0])
-  sketch wing_la_top on wing_la_plane { field = path([0.0216, -8.7], line([3.945, -8.7]), arc([3.945, -19.7], through: [9.445, -14.2]), line([0.0216, -19.7])) }
-  frame wing_la_deep = place(origin: [-34.022, 8.2586, 0], z: [-0.978, -0.2086, 0], x: [-0.2086, 0.978, 0])
-  sketch wing_la_low on wing_la_deep { field = path([-0.1155, -10.0], line([3.945, -10.0]), arc([3.945, -18.4], through: [8.145, -14.2]), line([-0.1155, -18.4])) }
+  sketch belt_l_foot on xy(8.7) { field = polygon([[-38.000000000, -10.600000000], [-35.850593091, -10.600000000], [-35.300000000, -8.018364784], [-35.300000000, 8.018364784], [-35.850593091, 10.600000000], [-38.000000000, 10.600000000]], corner: [0, 0, 5.7, 5.7, 0, 0]) }
+  sketch belt_l_low on xy(9.7) { field = polygon([[-38.000000000, -10.600000000], [-34.828103300, -10.600000000], [-34.300000000, -8.123815502], [-34.300000000, 8.123815502], [-34.828103300, 10.600000000], [-38.000000000, 10.600000000]], corner: [0, 0, 6.7, 6.7, 0, 0]) }
+  sketch belt_l_high on xy(18.7) { field = polygon([[-38.000000000, -10.600000000], [-34.828103300, -10.600000000], [-34.300000000, -8.123815502], [-34.300000000, 8.123815502], [-34.828103300, 10.600000000], [-38.000000000, 10.600000000]], corner: [0, 0, 6.7, 6.7, 0, 0]) }
+  sketch belt_l_top on xy(19.7) { field = polygon([[-38.000000000, -10.600000000], [-35.850593091, -10.600000000], [-35.300000000, -8.018364784], [-35.300000000, 8.018364784], [-35.850593091, 10.600000000], [-38.000000000, 10.600000000]], corner: [0, 0, 5.7, 5.7, 0, 0]) }
+  belt_l = cut(belt_l_high, depth: 9)
+  belt_l_under = cut(loft: [belt_l_foot, belt_l_low])
+  belt_l_over = cut(loft: [belt_l_high, belt_l_top])
+  frame wing_la_plane = place(origin: [-35.293396219, 7.987400806, 0], z: [-0.9780048745, -0.2085820351, 0], x: [-0.2085820351, 0.9780048745, 0])
+  sketch wing_la_top on wing_la_plane { field = path([1.2, -8.7], line([3.945, -8.7]), arc([3.945, -19.7], through: [9.445, -14.2]), line([1.2, -19.7])) }
+  frame wing_la_deep = place(origin: [-34.315398360, 8.196015734, 0], z: [-0.9780048745, -0.2085820351, 0], x: [-0.2085820351, 0.9780048745, 0])
+  sketch wing_la_low on wing_la_deep { field = path([1.2, -9.7], line([3.945, -9.7]), arc([3.945, -18.7], through: [8.445, -14.2]), line([1.2, -18.7])) }
   wing_la = cut(loft: [wing_la_top, wing_la_low])
-  frame wing_lb_plane = place(origin: [-35.2934, -7.9874, 0], z: [-0.978, 0.2086, 0], x: [-0.2086, -0.978, 0])
-  sketch wing_lb_top on wing_lb_plane { field = path([0.0216, 8.7], line([3.945, 8.7]), arc([3.945, 19.7], through: [9.445, 14.2]), line([0.0216, 19.7])) }
-  frame wing_lb_deep = place(origin: [-34.022, -8.2586, 0], z: [-0.978, 0.2086, 0], x: [-0.2086, -0.978, 0])
-  sketch wing_lb_low on wing_lb_deep { field = path([-0.1155, 10.0], line([3.945, 10.0]), arc([3.945, 18.4], through: [8.145, 14.2]), line([-0.1155, 18.4])) }
+  frame wing_lb_plane = place(origin: [-35.293396219, -7.987400806, 0], z: [-0.9780048745, 0.2085820351, 0], x: [-0.2085820351, -0.9780048745, 0])
+  sketch wing_lb_top on wing_lb_plane { field = path([1.2, 8.7], line([3.945, 8.7]), arc([3.945, 19.7], through: [9.445, 14.2]), line([1.2, 19.7])) }
+  frame wing_lb_deep = place(origin: [-34.315398360, -8.196015734, 0], z: [-0.9780048745, 0.2085820351, 0], x: [-0.2085820351, -0.9780048745, 0])
+  sketch wing_lb_low on wing_lb_deep { field = path([1.2, 9.7], line([3.945, 9.7]), arc([3.945, 18.7], through: [8.445, 14.2]), line([1.2, 18.7])) }
   wing_lb = cut(loft: [wing_lb_top, wing_lb_low])
   // Darin der Kabeldurchlass für die Knieservos
   sketch throat_plan on yz { port = rect(10, 4.4, center: [0, 14.2], corner: 1.6) }
   side_throats = cut(throat_plan, both: true, depth: 90)
   // Kanten am Feld und am Kabeldurchlass weich
-  belt_soft = fillet(edges(belt_r, block.sides) + edges(wing_ra, block.sides) + edges(wing_rb, block.sides) + edges(belt_l, block.sides) + edges(wing_la, block.sides) + edges(wing_lb, block.sides), 0.3)
+  belt_soft = fillet(edges(belt_r_under, block.sides) + edges(belt_r_over, block.sides) + edges(wing_ra, block.sides) + edges(wing_rb, block.sides) + edges(belt_l_under, block.sides) + edges(belt_l_over, block.sides) + edges(wing_la, block.sides) + edges(wing_lb, block.sides), 0.3)
   port_soft = fillet(edges(side_throats, belt_r) + edges(side_throats, belt_l), 0.4)
   // Drei schräge Lüftungsschlitze in der Außenwand vor den hinteren Hüftservos, das Grau der Servos scheint durch. Links gespiegelt
   param vent_w: length = 1.07 in 0.8..2 "Breite der Lüftungsschlitze"
@@ -442,22 +451,10 @@ part "Rumpf" {
   sketch bms_high_left on xy(bms_z + 2.5) { slot = rect(4.3, 1.7, center: [-20.75, bms_y + 0.85]) }
   bms_seat_left = cut(loft: [bms_low_left, bms_high_left])
 
-  // Feine Rille, so liegt nur der Innenring des Kugellagers auf
-  sketch ring_plan on xy(33) { rings = repeat(circle(d: 10.4) - circle(d: 4.9), at: mirrored([[31, 31]], across: both)) }
-  bearing_rings = cut(ring_plan, depth: 1.5)
-  // Fase mit rund 45 Grad am Lagersitz, vom Grund der Rille bis an die Kante der Auflage. Die Auflage selbst bleibt 4,9 mm breit
-  sketch seat_low_rr on xy(31.5) { cone = circle(d: 5.46, center: [31, 31]) }
-  sketch seat_high_rr on xy(top_z) { cone = circle(d: 4.9, center: [31, 31]) }
-  seat_bevel_rr = loft([seat_low_rr, seat_high_rr])
-  sketch seat_low_fr on xy(31.5) { cone = circle(d: 5.46, center: [31, -31]) }
-  sketch seat_high_fr on xy(top_z) { cone = circle(d: 4.9, center: [31, -31]) }
-  seat_bevel_fr = loft([seat_low_fr, seat_high_fr])
-  sketch seat_low_rl on xy(31.5) { cone = circle(d: 5.46, center: [-31, 31]) }
-  sketch seat_high_rl on xy(top_z) { cone = circle(d: 4.9, center: [-31, 31]) }
-  seat_bevel_rl = loft([seat_low_rl, seat_high_rl])
-  sketch seat_low_fl on xy(31.5) { cone = circle(d: 5.46, center: [-31, -31]) }
-  sketch seat_high_fl on xy(top_z) { cone = circle(d: 4.9, center: [-31, -31]) }
-  seat_bevel_fl = loft([seat_low_fl, seat_high_fl])
+  // Ebene Vertiefung für die Passscheibe unter dem Kugellager. Sie ist so tief wie die Scheibe dick ist, so sitzt das Lager auf Höhe der Oberseite
+  param washer_t: length = 0.5 in 0.3..0.6 "Dicke der Passscheibe an der Hüfte"
+  sketch ring_plan on xy(top_z) { seats = repeat(circle(d: 10.4), at: mirrored([[31, 31]], across: both)) }
+  bearing_seats = cut(ring_plan, depth: washer_t)
 
   // Hüftschrauben M3, die Mutter liegt innen dicht unter der Oberseite. Mehr als 1,5 mm Wand geht nicht: Unter der Mutter bleiben dann noch 0,9 mm bis zum Hüftservo
   param hip_wall: length = 1.5 in 1..1.5 "Wand über den Hüftmuttern"
@@ -536,12 +533,16 @@ part "Rumpf" {
   frame ground = place(origin: [0, 0, stand], z: [0, 0, 1], x: [1, 0, 0])
   // Hüftachsen im Quadrat 62 x 62 mm, x zeigt nach außen
   frame hip_fl = place(origin: [-31, -31, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame hip_washer_fl = place(origin: [-31, -31, top_z - washer_t], z: [0, 0, 1], x: [1, 0, 0])
   frame servo_fl = place(origin: [-31, -31, shelf_z], z: [0, 0, -1], x: [-0.207912, -0.978148, 0])
   frame hip_fr = place(origin: [31, -31, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame hip_washer_fr = place(origin: [31, -31, top_z - washer_t], z: [0, 0, 1], x: [1, 0, 0])
   frame servo_fr = place(origin: [31, -31, shelf_z], z: [0, 0, -1], x: [0.207912, -0.978148, 0])
   frame hip_rl = place(origin: [-31, 31, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame hip_washer_rl = place(origin: [-31, 31, top_z - washer_t], z: [0, 0, 1], x: [1, 0, 0])
   frame servo_rl = place(origin: [-31, 31, shelf_z], z: [0, 0, -1], x: [-0.207912, 0.978148, 0])
   frame hip_rr = place(origin: [31, 31, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame hip_washer_rr = place(origin: [31, 31, top_z - washer_t], z: [0, 0, 1], x: [1, 0, 0])
   frame servo_rr = place(origin: [31, 31, shelf_z], z: [0, 0, -1], x: [0.207912, 0.978148, 0])
   // Das OLED-Modul steht auf dem Kopf, so sitzen Augen und Blende tiefer
   frame eyes_seat = place(origin: [0, -46.1, eye_foot_z + 27.8], z: [0, -1, 0], x: [-1, 0, 0])
