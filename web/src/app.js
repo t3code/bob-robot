@@ -5,12 +5,12 @@ const M_CALIBRATION = 3, M_ESTOP = 4;                   // servo::Mode
 const JOINTS = ['lf.hip', 'lf.lift', 'rf.hip', 'rf.lift', 'lr.hip', 'lr.lift', 'rr.hip', 'rr.lift'];
 const JOINT_TITLES = ['VORN LINKS HÜFTE', 'VORN LINKS HEBEN', 'VORN RECHTS HÜFTE', 'VORN RECHTS HEBEN', 'HINTEN LINKS HÜFTE', 'HINTEN LINKS HEBEN', 'HINTEN RECHTS HÜFTE', 'HINTEN RECHTS HEBEN'];
 const JOINT_LABELS = ['VL', 'VR', 'HL', 'HR'].flatMap(leg => [leg + ' HÜFTE', leg + ' HEBEN']);
-const RANGE = [{ min: -12, mount: 20, max: 36 }, { min: -2, mount: 30, max: 65 }];   // Hüfte, Heben
+const RANGE = [{ min: -12, mount: 0, max: 36 }, { min: -2, mount: 0, max: 65 }];   // Hüfte, Heben
 const PINS = [1, 2, 5, 6, 7, 8, 15, 16, 42];
 
-const S = { st: 0, m: 0, dry: 0, cal: 0, imu: 0, r: 0, p: 0, a: [0, 2, 0, 2, 0, 2, 0, 2], me: 0, g: -1, gt: 0, gait: 0, mood: 1, amt: 1, spd: 1, kid: 0 };
+const S = { st: 0, m: 0, dry: 0, cal: 0, imu: 0, r: 0, p: 0, a: [0, 2, 0, 2, 0, 2, 0, 2], me: 0, g: -1, gt: 0, gait: 0, mood: 1, amt: 1, spd: 1 };
 let lookMode = false;
-const shown = { r: 0, p: 0, a: [...S.a] };
+const shown = { r: 0, p: 0, a: [...S.a], mv: [0, 0] };
 let ws = null, lastMessage = 0, ping = null, calibration = null, joint = 0;
 const online = () => ws && ws.readyState === 1 && performance.now() - lastMessage < 1500;
 const mine = () => online() && S.me === 1;
@@ -18,11 +18,18 @@ const mine = () => online() && S.me === 1;
 /* ---------- Verbindung ---------- */
 function send(message) { if (ws && ws.readyState === 1) ws.send(typeof message === 'string' ? message : JSON.stringify(message)); }
 
+// Nie auf den Browser warten: Hängt ein Versuch oder eine tote Verbindung, braucht er zum Aufgeben sonst Minuten.
+const GIVE_UP_MS = 4000, HINT_AFTER_MS = 8000;
+let triedAt = 0, offlineSince = 0;
+function reconnect(pause) { const socket = ws; ws = null; if (socket) socket.close(); clearTimeout(reconnect.timer); reconnect.timer = setTimeout(connect, pause); }
+
 function connect() {
+  triedAt = performance.now();
   const socket = ws = new WebSocket(`ws://${location.host}/ws`);
   socket.binaryType = 'arraybuffer';
-  socket.onopen = () => { lastMessage = performance.now(); };
+  socket.onopen = () => { if (ws === socket) lastMessage = performance.now(); };
   socket.onmessage = e => {
+    if (ws !== socket) return;
     lastMessage = performance.now();
     if (typeof e.data !== 'string') {
       const v = new DataView(e.data);
@@ -33,13 +40,13 @@ function connect() {
     if (d.t === 's') { const before = { ...S }; Object.assign(S, d); onTelemetry(before); }
     else if (d.t === 'cal') { calibration = d.cal; showJoint(); }
     else if (d.t === 'note') note(d.text, d.error);
-    else if (d.t === 'ask') { $('askText').textContent = 'Ein anderes Handy möchte BOB steuern. Übergeben?'; $('ask').dataset.id = d.id; if (!$('ask').open) $('ask').showModal(); }
+    else if (d.t === 'ask') { $('askText').textContent = 'Ein anderes Handy möchte BOB steuern. Übergeben?'; $('ask').dataset.id = d.id; if (!$('ask').open) $('ask').show(); clearTimeout(askTimer); askTimer = setTimeout(() => $('ask').close(), 15000); }   // nie modal: NOT-HALT und Sticks bleiben bedienbar
   };
-  socket.onclose = () => { if (ws === socket) { ws = null; setTimeout(connect, 700); } };
+  socket.onclose = () => { if (ws === socket) reconnect(700); };
   socket.onerror = () => socket.close();
 }
 
-let noteTimer = 0;
+let noteTimer = 0, askTimer = 0;
 function note(text, error) { $('note').textContent = text; $('note').classList.toggle('error', !!error); clearTimeout(noteTimer); noteTimer = setTimeout(() => { $('note').textContent = ''; }, 5000); }
 
 /* ---------- Töne ---------- */
@@ -71,7 +78,9 @@ class Stick {
     });
     zone.addEventListener('pointermove', e => {
       if (e.pointerId !== this.pointer) return;
-      const R = 62; let x = (e.clientX - this.ox) / R, y = (this.oy - e.clientY) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+      // Nahe am Bildrand ist der Weg kürzer, damit voller Ausschlag in jede Richtung erreichbar bleibt.
+      const R = this.base.offsetWidth / 2, reach = room => Math.max(40, Math.min(R, room - 12)), dx = e.clientX - this.ox, dy = this.oy - e.clientY;
+      let x = dx / reach(dx < 0 ? this.ox : innerWidth - this.ox), y = dy / reach(dy < 0 ? innerHeight - this.oy : this.oy); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
       this.knob.style.transform = `translate(${x * R}px,${-y * R}px)`; this.x = Stick.curve(x); this.y = Stick.curve(y);
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, e => { if (e.pointerId === this.pointer) this.release(); });
@@ -95,10 +104,15 @@ function sendDrive() {
 setInterval(sendDrive, 40);
 setInterval(() => {
   if (ws && ws.readyState === 1 && !document.hidden) { const b = new DataView(new ArrayBuffer(5)); b.setUint8(0, 2); b.setInt32(1, performance.now() | 0, true); ws.send(b.buffer); }
-  if (ws && ws.readyState === 1 && performance.now() - lastMessage > 4000) ws.close();   // tote Verbindung neu aufbauen
+  const now = performance.now();
+  if (ws && now - Math.max(triedAt, lastMessage) > GIVE_UP_MS) reconnect(300);
+  if (online() || document.hidden) { if (offlineSince) { offlineSince = 0; note(''); } }
+  else if (!offlineSince) offlineSince = now;
+  else if (now - offlineSince > HINT_AFTER_MS) note('BOB antwortet nicht. WLAN verbunden? Dann mobile Daten kurz ausschalten.', true);
   refresh();
 }, 500);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { left.release(); right.release(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { left.release(); right.release(); } else if (!online()) reconnect(0); });
+addEventListener('online', () => { if (!online()) reconnect(0); });
 
 /* ---------- Anzeige ---------- */
 function stateText() {
@@ -110,13 +124,14 @@ function refresh() {
   const on = online(), estop = on && S.m === M_ESTOP, drive = mine() && S.st === ACTIVE;
   $('link').classList.toggle('on', on); $('link').textContent = on ? (ping == null ? 'VERBUNDEN' : Math.round(ping) + ' ms') : 'VERBINDE';
   $('state').textContent = stateText(); $('state').classList.toggle('alarm', estop || S.st === FALLEN);
+  $('stop').classList.toggle('dead', !on);
   $('rssi').textContent = on && S.rssi ? S.rssi + ' dBm' : '';
   for (const s of [left, right]) { s.zone.classList.toggle('off', !drive); if (!drive && s.pointer !== null) s.release(); }
   height.disabled = !drive;
   const p = $('power'); p.disabled = !mine() || S.st === FALLEN;
   p.textContent = estop ? 'FREIGEBEN' : S.m === M_CALIBRATION || S.st !== REST ? 'AUS' : S.cal ? 'AN' : 'TROCKENLAUF';
   $('take').hidden = !on || S.me === 1; $('take').textContent = S.me === 2 ? 'STEUERUNG ÜBERNEHMEN' : 'STEUERUNG ANFRAGEN';
-  const t = tempoIndex(); $('tempo').disabled = !mine() || !!S.kid; $('tempo').setAttribute('aria-label', 'Tempo ' + (t + 1) + ' von 3'); $('tempo').querySelectorAll('i').forEach((bar, i) => bar.classList.toggle('on', i <= t));
+  const t = tempoIndex(); $('tempo').disabled = !mine(); $('tempo').setAttribute('aria-label', 'Tempo ' + (t + 1) + ' von 3'); $('tempo').querySelectorAll('i').forEach((bar, i) => bar.classList.toggle('on', i <= t));
   document.querySelectorAll('[data-gesture]').forEach(b => { b.disabled = !drive; b.setAttribute('aria-pressed', S.g >= 0 && GESTURES[S.g][0] === b.dataset.gesture); });
   $('gestureHint').textContent = drive ? 'Antippen, BOB macht es im Stehen. Loslaufen bricht ab.' : 'Erst BOB einschalten, dann gehen die Gesten.';
   document.querySelectorAll('#eyeGrid button').forEach(b => { b.disabled = !mine(); b.setAttribute('aria-pressed', b.dataset.eyes === chosenEyes); });
@@ -125,24 +140,27 @@ function refresh() {
 function onTelemetry(before) {
   if (before.m !== S.m && S.m === M_ESTOP) { Sound.beep(300, 200); if (navigator.vibrate) navigator.vibrate(120); }
   if (before.st !== S.st) { if (S.st === 1) Sound.beep(440, 660, 880); if (S.st === 3) Sound.beep(880, 660, 440); }
+  if (before.al === 1 && S.al > 1) { note(S.alt, S.al === 3); send({ c: 'cal', op: 'get' }); }
   let moved = 0; for (let i = 0; i < 8; i++) moved += Math.abs(S.a[i] - before.a[i]); Sound.servo(S.st === REST ? 0 : moved / 40);
   if (S.g >= 0 && S.st === ACTIVE) {   // Töne der Geste, passend zur Bewegung
     const from = before.g === S.g && before.gt <= S.gt ? before.gt : -1;
     for (const [ms, ...notes] of GESTURES[S.g][2]) if (ms > from && ms <= S.gt) Sound.beep(...notes);
   }
-  if (before.st !== S.st || before.m !== S.m || before.me !== S.me || before.g !== S.g || ['gait', 'mood', 'amt', 'spd', 'kid'].some(k => before[k] !== S[k])) refresh();
+  if (before.st !== S.st || before.m !== S.m || before.me !== S.me || before.g !== S.g || ['gait', 'mood', 'amt', 'spd', 'al', 'alt'].some(k => before[k] !== S[k])) refresh();
 }
 let lastFrame = 0;
 (function frame(now) {
-  const k = 1 - Math.exp(-Math.min(now - lastFrame, 100) / 50); lastFrame = now;   // Telemetrie kommt mit 15 Hz, das Bild läuft weich
+  const step = Math.min(now - lastFrame, 100), k = 1 - Math.exp(-step / 50); lastFrame = now;   // Telemetrie kommt mit 15 Hz, das Bild läuft weich
   shown.r += (S.r - shown.r) * k; shown.p += (S.p - shown.p) * k; for (let i = 0; i < 8; i++) shown.a[i] += (S.a[i] - shown.a[i]) * k;
+  for (let i = 0; i < 2; i++) shown.mv[i] += ((online() && S.mv ? S.mv[i] * S.spd : 0) - shown.mv[i]) * k;
+  Horizon.moveFloor(shown.mv[0], shown.mv[1], step / 1000);
   if ($('panel').hidden && !document.hidden) Horizon.draw(shown.a, shown.r, shown.p, online() && S.imu);
   requestAnimationFrame(frame);
 })(0);
 
 /* ---------- Bedienung ---------- */
 const click = (id, f) => $(id).addEventListener('click', e => { Sound.beep(1200); f(e); });
-$('stop').addEventListener('pointerdown', e => { send('stop'); e.preventDefault(); });
+$('stop').addEventListener('pointerdown', e => { send('stop'); if (!online()) note('Kommt nicht an! NOT-HALT auf BOBs Display drücken.', true); e.preventDefault(); });
 $('stop').addEventListener('click', () => { if (S.m !== M_ESTOP) send('stop'); });   // Tastatur
 click('power', () => {
   if (S.m === M_ESTOP) return send({ c: 'reset' });
@@ -157,8 +175,8 @@ $('lookMode').addEventListener('pointerdown', e => e.stopPropagation());   // de
 click('lookMode', () => { lookMode = !lookMode; $('lookMode').setAttribute('aria-pressed', lookMode); $('stickR').querySelector('.hint').textContent = lookMode ? 'DREHEN' : 'NEIGEN'; });
 
 /* ---------- Gangart und Charakter ---------- */
-GAITS.forEach(([id, title, text, speed], i) => {
-  const b = document.createElement('button'), info = document.createElement('small'); b.dataset.gait = id; info.textContent = `${text}, rund ${speed} mm/s`; b.append(title, info);
+GAITS.forEach(([id, title, , speed], i) => {
+  const b = document.createElement('button'), info = document.createElement('small'); b.dataset.gait = id; info.textContent = `rund ${speed} mm/s`; b.append(title, info);
   b.addEventListener('click', () => { S.gait = i; send({ c: 'style', gait: id }); Sound.beep(1200); refresh(); }); $('gaitGrid').append(b);
 });
 MOODS.forEach(([id, title], i) => {
@@ -169,22 +187,23 @@ for (const [id, key, field] of [['speed', 'speed', 'spd'], ['amount', 'amount', 
   $(id).addEventListener('input', e => { $(id + 'Out').textContent = e.target.value + ' %'; });
   $(id).addEventListener('change', e => { S[field] = e.target.value / 100; send({ c: 'style', [key]: S[field] }); refresh(); });
 }
-const MOOD_TEXT = ['BOB macht nur, was du steuerst.', 'Atmet leicht und schaut sich ab und zu um.', 'Schaut oft umher und legt sich in die Kurve.', 'Federt beim Laufen und trägt die Nase hoch.', 'Duckt sich, läuft langsamer und schaut nach unten.'];
+const MOOD_TEXT = ['BOB macht nur, was du steuerst.', 'Steht ruhig da und schaut sich ab und zu um.', 'Schaut oft umher und legt sich in die Kurve.', 'Federt beim Laufen und trägt die Nase hoch.', 'Duckt sich, läuft langsamer und schaut nach unten.'];
 function styleView() {
   if ($('gait').hidden) return;
-  document.querySelectorAll('#gaitGrid button').forEach((b, i) => { b.disabled = !mine() || !!S.kid; b.setAttribute('aria-pressed', S.kid ? i === 0 : i === S.gait); });
+  document.querySelectorAll('#gaitGrid button').forEach((b, i) => { b.disabled = !mine(); b.setAttribute('aria-pressed', i === S.gait); });
   document.querySelectorAll('#moodGrid button').forEach((b, i) => { b.disabled = !mine(); b.setAttribute('aria-pressed', i === S.mood); });
-  $('speed').disabled = !mine() || !!S.kid; $('amount').disabled = !mine() || S.mood === 0;
+  $('speed').disabled = !mine(); $('amount').disabled = !mine() || S.mood === 0;
   for (const [id, field] of [['speed', 'spd'], ['amount', 'amt']]) if (!$(id).matches(':active')) { $(id).value = Math.round(S[field] * 100); $(id + 'Out').textContent = $(id).value + ' %'; }
-  $('styleHint').textContent = (S.kid ? 'KIDS-Sperre ist an: BOB läuft ruhig und langsam. ' : '') + MOOD_TEXT[S.mood];
+  $('styleHint').textContent = MOOD_TEXT[S.mood];
+  $('gaitHint').textContent = GAITS[S.gait][2] + '.' + (GAITS[S.gait][3] > 100 ? ' Nur auf dem Boden fahren, nicht auf dem Tisch.' : '');
 }
 
 /* ---------- Gesten und Augen ---------- */
-function gestureButton(parent, id, extra) {
-  const b = document.createElement('button'); b.textContent = GESTURES.find(g => g[0] === id)[1]; b.dataset.gesture = id; if (extra) b.className = 'extra';
+function gestureButton(parent, id, extra, label) {
+  const b = document.createElement('button'); b.textContent = label || GESTURES.find(g => g[0] === id)[1]; b.dataset.gesture = id; if (extra) b.className = 'extra';
   b.addEventListener('click', () => send({ c: 'gesture', id })); parent.append(b);
 }
-['wave', 'hula', 'dance'].forEach(id => gestureButton($('quick'), id)); gestureButton($('quick'), 'joy', true);
+['wave', 'hula', 'dance'].forEach(id => gestureButton($('quick'), id)); gestureButton($('quick'), 'joy', true); gestureButton($('quick'), 'paw', true, 'PFOTE');
 { const more = document.createElement('button'); more.textContent = 'MEHR'; more.id = 'more'; more.addEventListener('click', () => openPage('gestures')); $('quick').append(more); }
 GESTURES.forEach(g => gestureButton($('gestureGrid'), g[0]));
 let chosenEyes = 'auto';
@@ -219,11 +238,51 @@ document.querySelectorAll('nav [data-page]').forEach(b => b.addEventListener('cl
 click('sound', e => e.target.setAttribute('aria-pressed', Sound.toggle())); $('sound').setAttribute('aria-pressed', Sound.on);
 click('level', () => send({ c: 'level' }));
 
+// Vollbild geht im Browser nur nach einer Berührung. Auf Handy und Tablet schaltet deshalb jedes Antippen dorthin,
+// bis man es mit dem Knopf abwählt.
+let wantFullscreen = (localStorage.getItem('fullscreen') ?? (matchMedia('(pointer: coarse)').matches ? '1' : '0')) === '1';
+function applyFullscreen() {
+  if (!document.fullscreenEnabled || wantFullscreen === !!document.fullscreenElement) return;
+  (wantFullscreen ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen()).catch(() => {});
+}
+$('fullscreen').hidden = !document.fullscreenEnabled; $('fullscreen').setAttribute('aria-pressed', wantFullscreen);
+click('fullscreen', () => { wantFullscreen = !wantFullscreen; localStorage.setItem('fullscreen', wantFullscreen ? '1' : '0'); $('fullscreen').setAttribute('aria-pressed', wantFullscreen); applyFullscreen(); });
+document.addEventListener('pointerup', e => { if (wantFullscreen && !e.target.closest?.('#fullscreen')) applyFullscreen(); }, true);
+
+// Das WLAN-Anmeldefenster von Android lädt neu, wenn man nach unten zieht, und nimmt dabei dem Stick den Finger weg.
+// Es lässt das nur, solange die Seite nicht ganz oben steht. Also bleibt sie dort immer 2 px weiter unten.
+if (/Android.*; wv\)/.test(navigator.userAgent)) {
+  const keepDown = () => { if (scrollY < 2) scrollTo(0, 2); };
+  document.documentElement.classList.add('portal'); keepDown();
+  for (const type of ['load', 'resize', 'scroll', 'pointerdown', 'pointerup']) addEventListener(type, keepDown, true);
+  $('portalUrl').textContent = location.origin; $('portal').hidden = false;
+}
+click('portalOk', () => { $('portal').hidden = true; });
+
+// Den echten Installationsdialog gibt es nur über https. Also den Weg im Browser zeigen.
+const INSTALL = {
+  ios: ['Diese Seite in Safari öffnen', 'Auf das Teilen-Symbol tippen (Quadrat mit Pfeil nach oben)', '„Zum Home-Bildschirm“ wählen', '„Hinzufügen“ antippen'],
+  android: ['Diese Seite in Chrome öffnen', 'Oben rechts auf die drei Punkte tippen', '„Zum Startbildschirm hinzufügen“ wählen', 'Mit „Hinzufügen“ bestätigen'],
+  desktop: ['Browserfenster verkleinern, bis der Desktop zu sehen ist', 'Das Symbol links neben der Adresse auf den Desktop ziehen'],
+};
+function installDevice() {
+  const ua = navigator.userAgent;
+  if (/Android/.test(ua)) return 'android';
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : 'desktop';
+}
+$('install').hidden = !!navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+click('install', () => {
+  const device = installDevice(), show = $('installHelp').hidden;
+  $('installHelp').hidden = !show; $('install').setAttribute('aria-expanded', show);
+  $('installSteps').replaceChildren(...INSTALL[device].map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
+  $('installNote').textContent = (device === 'desktop' ? '' : 'Im Anmeldefenster des WLANs geht das nicht, nur im richtigen Browser. ') + 'Das Symbol funktioniert, wenn das Gerät im WLAN von BOB ist.';
+});
+
 JOINTS.forEach((_, i) => { const d = document.createElement('div'); d.className = 'bar'; d.innerHTML = '<span></span><i><b></b></i><output></output>'; d.firstChild.textContent = JOINT_LABELS[i]; $('bars').append(d); });
 function telemetry() {
   if ($('telemetry').hidden) return;
   [...$('bars').children].forEach((d, i) => { const r = RANGE[i % 2]; d.querySelector('b').style.left = Math.max(0, Math.min(100, (S.a[i] - r.min) / (r.max - r.min) * 100)) + '%'; d.lastChild.textContent = S.a[i].toFixed(1) + '°'; });
-  const facts = { ZUSTAND: stateText() || 'GETRENNT', KALIBRIERT: S.cal ? 'JA' : 'NEIN', GANG: `${GAITS[S.kid ? 0 : S.gait][1]}, ${S.kid ? 60 : Math.round(S.spd * 100)} %`, CHARAKTER: MOODS[S.mood][1], LAGESENSOR: S.imu ? `ROLL ${S.r}° NICK ${S.p}°` : 'FEHLT', 'AUGEN-OLED': S.oled ? 'OK' : 'FEHLT', AKKU: 'EXT (nicht gemessen)', WLAN: S.rssi ? S.rssi + ' dBm' : '–', HANDYS: S.cl ?? '–', LAUFZEIT: S.up == null ? '–' : Math.floor(S.up / 60) + ' min', SPEICHER: S.heap == null ? '–' : `${S.heap} kB / ${S.psram} kB`, 'TAKT 50 HZ': S.tick == null ? '–' : `max. ${S.tick} µs, Abw. ${S.jit} µs`.replace(/µ/g, 'u'), BUSFEHLER: S.err ?? '–' };
+  const facts = { ZUSTAND: stateText() || 'GETRENNT', KALIBRIERT: S.cal ? 'JA' : 'NEIN', GANG: `${GAITS[S.gait][1]}, ${Math.round(S.spd * 100)} %`, CHARAKTER: MOODS[S.mood][1], LAGESENSOR: S.imu ? `ROLL ${S.r}° NICK ${S.p}°` : 'FEHLT', 'AUGEN-OLED': S.oled ? 'OK' : 'FEHLT', AKKU: 'EXT (nicht gemessen)', WLAN: S.rssi ? S.rssi + ' dBm' : '–', HANDYS: S.cl ?? '–', LAUFZEIT: S.up == null ? '–' : Math.floor(S.up / 60) + ' min', SPEICHER: S.heap == null ? '–' : `${S.heap} kB / ${S.psram} kB`, 'TAKT 50 HZ': S.tick == null ? '–' : `max. ${S.tick} µs, Abw. ${S.jit} µs`.replace(/µ/g, 'u'), BUSFEHLER: S.err ?? '–' };
   $('facts').replaceChildren(...Object.entries(facts).flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
 }
 
@@ -241,14 +300,14 @@ function showJoint() {
 }
 function calibrationView() {
   if ($('calibration').hidden) return;
-  const active = mine() && S.m === M_CALIBRATION;
-  $('calHint').textContent = active ? 'Erst MITTE antippen und dann die Hebel aufstecken. Danach jedes Gelenk einzeln prüfen und bestätigen.' : 'BOB aufbocken, die Füße müssen frei sein. Die Servohebel sind noch nicht festgeschraubt.';
-  $('calStart').disabled = !mine() || S.m !== 0 || S.st !== REST; $('calMid').disabled = !active; $('calEnd').disabled = !active;
+  const auto = S.al === 1, active = mine() && S.m === M_CALIBRATION && !auto;
+  $('calHint').textContent = auto ? S.alt + ' … Bitte den Tisch nicht anstoßen.' : active ? 'Erst MITTE antippen und dann die Hebel aufstecken. Danach jedes Gelenk einzeln prüfen und bestätigen. HEBER AUTOMATISCH: BOB liegt dafür ohne Sohlen flach auf dem Tisch.' : 'Zuerst STARTEN antippen, vorher ist alles gesperrt. BOB aufbocken, die Füße müssen frei sein. Die Servohebel sind noch nicht festgeschraubt.';
+  $('calStart').disabled = !mine() || S.m !== 0 || S.st !== REST; $('calMid').disabled = !active; $('calAuto').disabled = !active; $('calEnd').disabled = !active && !(mine() && auto);
   $('jointBox').querySelectorAll('button,select').forEach(b => { b.disabled = !active; });
   for (const id of ['calSave', 'calImport']) $(id).disabled = !mine(); $('calExport').disabled = !calibration;
 }
 const move = v => cal('move', { j: joint, v }), edit = (k, v) => cal('set', { j: joint, k, v });
-click('calStart', () => cal('start')); click('calMid', () => cal('mid')); click('calEnd', () => send({ c: 'off' })); click('calSave', () => cal('save'));
+click('calStart', () => cal('start')); click('calMid', () => cal('mid')); click('calAuto', () => cal('auto')); click('calEnd', () => send({ c: 'off' })); click('calSave', () => cal('save'));
 click('twitch', () => { const j = joint, m = range().mount; cal('move', { j, v: m + 8 }); setTimeout(() => cal('move', { j, v: m }), 450); });
 click('flip', () => edit('dir', -calibration.joints[JOINTS[joint]].direction));
 click('hold', () => move(S.a[joint])); click('confirm', () => edit('ok', 1));

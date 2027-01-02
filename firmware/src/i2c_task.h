@@ -21,6 +21,7 @@ struct Snapshot {
 
 void begin();  // nach dem Display-Reset aufrufen
 Snapshot snapshot(bool resetWorst = false);
+void requestTouchInfo();  // Register des Touch-Chips auf der Konsole
 void requestScan();  // Fehlersuche: Adressen auf der Konsole ausgeben, nur in RUHE
 
 // Augen von außen, aus jedem Task.

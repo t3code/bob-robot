@@ -16,7 +16,6 @@ void saveLevel(const sense::Vec3f& up);
 struct DisplaySettings {
   uint8_t brightness = 3;  // Stufe 0..4
   bool flipped = false;
-  bool kids = false;
 };
 DisplaySettings loadDisplaySettings();
 void saveDisplaySettings(const DisplaySettings& settings);

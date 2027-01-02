@@ -68,7 +68,6 @@ DisplaySettings loadDisplaySettings() {
   if (!prefs.begin(kNamespace, true)) return settings;
   if (prefs.isKey("bright")) settings.brightness = min<uint8_t>(prefs.getUChar("bright"), 4);
   if (prefs.isKey("flip")) settings.flipped = prefs.getBool("flip");
-  if (prefs.isKey("kids")) settings.kids = prefs.getBool("kids");
   prefs.end();
   return settings;
 }
@@ -78,7 +77,6 @@ void saveDisplaySettings(const DisplaySettings& settings) {
   if (!prefs.begin(kNamespace, false)) return;
   prefs.putUChar("bright", settings.brightness);
   prefs.putBool("flip", settings.flipped);
-  prefs.putBool("kids", settings.kids);
   prefs.end();
 }
 

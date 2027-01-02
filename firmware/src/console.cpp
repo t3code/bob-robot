@@ -8,6 +8,7 @@
 #include "i2c_task.h"
 #include "motion_task.h"
 #include "net_task.h"
+#include "pulse_meter.h"
 #include "storage.h"
 
 namespace {
@@ -33,12 +34,15 @@ constexpr const char* kHelp =
     "page <0-2> | shot   Display: 0 Status, 1 Mehr, 2 Systemcheck | Bildschirmfoto (tools/screenshot.py)\n"
     "tap <x> <y> [ms] | swipe <x0> <y0> <x1> <y1> <ms>   Finger nachahmen\n"
     "scan              I2C-Bus absuchen (nur in RUHE)\n"
+    "touch             Einstellungen des Touch-Chips\n"
     "webtest           eigene Webseite abrufen\n"
     "level             Nulllage speichern (Roboter steht eben)\n"
     "--- Kalibrierung, Roboter aufgebockt, Fuesse frei ---\n"
     "cal start         beginnen (vorher off)\n"
     "cal mid           alle Servos in Mitte (1500 us), Hebel aufstecken\n"
     "j <gelenk> <grad> ein Gelenk langsam bewegen, z. B. j lf.hip 25\n"
+    "cal auto          Heber selbst einstellen, BOB liegt ohne Sohlen flach auf dem Tisch\n"
+    "all <huefte> <heben>  alle Beine gleich langsam bewegen, z. B. all 15 20\n"
     "cal pin|dir|trim|scale <gelenk> <wert>\n"
     "cal ok <gelenk>   Gelenk bestaetigen\n"
     "cal save | cal export | cal import <json> | cal default\n";
@@ -128,6 +132,7 @@ void calibrationCommand(const char* sub, char* rest) {
   auto calibration = motion_task::snapshot().calibration;
   if (!sub) return void(Serial.print(kHelp));
   if (!strcmp(sub, "start")) return send(CommandType::BeginCalibration);
+  if (!strcmp(sub, "auto")) return send(CommandType::AutoLift);
   if (!strcmp(sub, "mid")) return send(CommandType::AllToMount);
   if (!strcmp(sub, "export")) return void(Serial.println(calibration.toJson().c_str()));
   if (!strcmp(sub, "save")) {
@@ -175,8 +180,14 @@ void handle(char* line) {
     if (motion_task::snapshot().state != brain::State::Rest) return void(Serial.println("nur in RUHE"));
     return i2c_task::requestScan();
   }
+  if (!strcmp(word, "touch")) return i2c_task::requestTouchInfo();
   if (!strcmp(word, "webtest")) return net_task::selfTest();
   if (!strcmp(word, "servos")) return printServos();
+  if (!strcmp(word, "pulses")) {
+    static bool measuring = false;
+    measuring = !measuring;
+    return measuring ? pulse_meter::start(motion_task::snapshot().calibration) : pulse_meter::report();
+  }
   if (!strcmp(word, "reset")) return send(CommandType::ClearEstop);
   if (!strcmp(word, "on")) return send(CommandType::PowerOn);
   if (!strcmp(word, "dry")) return send(CommandType::DryRun);
@@ -253,6 +264,14 @@ void handle(char* line) {
     Serial.println("Nulllage gespeichert");
     return;
   }
+  if (!strcmp(word, "all")) {
+    Command c;
+    c.type = CommandType::MoveAll;
+    c.value = nextFloat(&save, NAN);
+    c.liftDeg = nextFloat(&save, NAN);
+    motion_task::send(c);  // fehlt ein Wert, lehnt der Controller ab
+    return;
+  }
   if (!strcmp(word, "j")) {
     Command c;
     c.type = CommandType::MoveJoint;
@@ -275,6 +294,13 @@ void watchState() {
     lastRejected = m.rejectedCommands;
     Serial.printf("Abgelehnt im Zustand %s%s\n", servo::modeName(m.mode),
                   m.calibration.complete() ? "" : " (nicht kalibriert)");
+  }
+  static auto lastAuto = servo::LiftCalibrator::State::Idle;
+  static int lastLeg = -1;
+  if (m.autoLift != lastAuto || m.autoLiftLeg != lastLeg) {
+    lastAuto = m.autoLift;
+    lastLeg = m.autoLiftLeg;
+    Serial.printf("Heber automatisch: %s %s\n", lastLeg < 0 ? "" : servo::kJointNames[lastLeg * 2 + 1], m.autoLiftMessage);
   }
   static brain::State lastState = brain::State::Rest;
   if (m.state != lastState) {

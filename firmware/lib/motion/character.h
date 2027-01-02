@@ -1,4 +1,4 @@
-// Charakter-Ebene: Atmen, Umschauen, in die Kurve legen, Nachschwingen. Portierung von sim/character.py.
+// Charakter-Ebene: innehalten und eine kleine Sache machen, in die Kurve legen, Nachschwingen. Portierung von sim/character.py.
 // Gibt nur eine kleine Haltung für den Walker und einen Blick für die Augen aus.
 #pragma once
 #include <cstdint>
@@ -9,7 +9,7 @@ namespace motion {
 
 struct Mood {
   const char* id;
-  float breathMm, breathS, postureMm, postureDeg, lookS, lookDeg, lookPitch, curve, bounceMm, swingDeg, speed;
+  float pauseS, lookDeg, lookPitch, moveS, shiftDeg, breathMm, postureMm, postureDeg, curve, bounceMm, swingDeg, speed;
 };
 enum MoodIndex : uint8_t { kMoodOff, kMoodCalm, kMoodCurious, kMoodHappy, kMoodShy, kMoodCount };
 extern const std::array<Mood, kMoodCount> kMoods;
@@ -26,10 +26,15 @@ class Character {
 
  private:
   float random();  // 0..1
+  void go(const std::array<double, 4>& goal, double moveS);
+  void look(const Mood& m, double side);
+  void next(const Mood& m);  // wechselt zwischen Innehalten und einer kleinen Sache
 
   uint32_t rng_;
-  double fade_ = 0, breath_ = 0, height_ = 0, wait_ = 2, hold_ = 0, since_ = 0;
-  std::array<double, 3> pos_{}, vel_{}, look_{};  // Roll, Nick, Gier
+  double fade_ = 0, height_ = 0, wait_ = 2, since_ = 0, move_ = 1;
+  bool acting_ = false, again_ = false;
+  std::array<double, 3> pos_{}, vel_{};  // Roll, Nick, Gier
+  std::array<double, 4> goal_{}, start_{}, now_{};  // Roll, Nick, Gier, Höhe: dahin will er, von dort fährt er los, so weit ist er
   float gazeLeft_ = 0, gazeUp_ = 0;
 };
 

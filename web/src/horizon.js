@@ -38,7 +38,7 @@ const Horizon = (() => {
     const { gl, G, buffers, um, uv, uc, uf } = model, [W, H] = fit(glCanvas);
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const e = 20 * Math.PI / 180, size = Math.min(W, H), kx = 7.6 * size / W, ky = 7.6 * size / H, c = Math.cos(e), s = Math.sin(e);
+    const e = 20 * Math.PI / 180, size = Math.min(W, H * 1.3), kx = 7.6 * size / W, ky = 7.6 * size / H, c = Math.cos(e), s = Math.sin(e);
     gl.uniformMatrix4fv(uv, false, new Float32Array([0, s * ky, c * .5, 0, -kx, 0, 0, 0, 0, c * ky, -s * .5, 0, 0, -.05, 0, 1]));
     const joint = name => {
       const m = /^(hip|lift|foot|link)_(..)$/.exec(name || ''); if (!m) return null;
@@ -63,34 +63,68 @@ const Horizon = (() => {
     }
   }
 
+  // Der Boden zieht unter BOB vorbei, so schnell wie sein Fahrbefehl. Ein Kästchen ist im Bild rund 27 mm groß,
+  // das Tempo kommt aus der Simulation (rund 89 mm/s und 49 Grad/s bei vollem Ausschlag).
+  const BOB_Z = 3, FORWARD_CELLS_S = 3.3, TURN_RAD_S = .85, floor = { angle: 0, u: 0, v: 0 };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  function moveFloor(forward, turnLeft, seconds) {
+    if (still.matches) return;
+    floor.angle = (floor.angle - turnLeft * TURN_RAD_S * seconds) % (2 * Math.PI);
+    const d = forward * FORWARD_CELLS_S * seconds;
+    floor.u = (floor.u + d * Math.sin(floor.angle)) % 1; floor.v = (floor.v + d * Math.cos(floor.angle)) % 1;
+  }
+
+  // Offener Horizont hinter dem Modell: Boden mit Fluchtlinien, zu den Rändern hin ausgeblendet.
+  function drawGround(X, W, H, r, horizonY) {
+    const fade = X.createLinearGradient(0, horizonY, 0, horizonY + H * .6);
+    fade.addColorStop(0, 'rgba(115,255,217,.08)'); fade.addColorStop(1, 'rgba(115,255,217,.5)');
+    X.fillStyle = 'rgba(115,255,217,.05)'; X.fillRect(-W / 2, horizonY, W, 2 * H);
+    X.strokeStyle = fade; X.lineWidth = r; X.beginPath();
+    const s = Math.sin(floor.angle), c = Math.cos(floor.angle), near = .5;
+    const line = (u0, v0, u1, v1) => {   // Kästchen -> Bild, vor der Kamera abgeschnitten
+      let x0 = u0 * c - v0 * s, z0 = BOB_Z + u0 * s + v0 * c, x1 = u1 * c - v1 * s, z1 = BOB_Z + u1 * s + v1 * c;
+      if (z0 < near && z1 < near) return;
+      if (z0 < near) { x0 += (x1 - x0) * (near - z0) / (z1 - z0); z0 = near; } else if (z1 < near) { x1 += (x0 - x1) * (near - z1) / (z0 - z1); z1 = near; }
+      X.moveTo(W * .38 * x0 / z0, horizonY + H * .67 / z0); X.lineTo(W * .38 * x1 / z1, horizonY + H * .67 / z1);
+    };
+    for (let i = -14; i <= 14; i++) { line(i - floor.u, -14, i - floor.u, 14); line(-14, i - floor.v, 14, i - floor.v); }
+    X.stroke();
+    X.strokeStyle = C.hud; X.lineWidth = 1.5 * r; X.beginPath(); X.moveTo(-W / 2, horizonY); X.lineTo(W / 2, horizonY); X.stroke();
+    X.save(); X.scale(W / 2, H / 2); X.globalCompositeOperation = 'destination-in';
+    const edge = X.createRadialGradient(0, 0, .45, 0, 0, 1); edge.addColorStop(0, '#000'); edge.addColorStop(1, 'transparent');
+    X.fillStyle = edge; X.fillRect(-1, -1, 2, 2); X.restore();
+  }
+
   function drawHud(roll, pitch, valid) {
-    const [W, H, r] = fit(hudCanvas), R = Math.min(W, H) * .46, X = ctx;
+    const [W, H, r] = fit(hudCanvas), size = Math.min(W, H), X = ctx;
     X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, W, H); X.translate(W / 2, H / 2);
-    X.lineWidth = 1.5 * r; X.font = `${14 * r}px "BOB Mono",monospace`; X.textBaseline = 'middle'; X.textAlign = 'left';
-    X.strokeStyle = C.line; X.beginPath(); X.arc(0, 0, R, 0, 7); X.stroke();
-    for (let a = -60; a <= 60; a += 10) {
-      const t = (a - 90) * Math.PI / 180, l = (a % 30 ? 6 : 12) * r; X.strokeStyle = C.dim;
-      X.beginPath(); X.moveTo(Math.cos(t) * R, Math.sin(t) * R); X.lineTo(Math.cos(t) * (R - l), Math.sin(t) * (R - l)); X.stroke();
-    }
-    const perDeg = R / 26;
-    X.save(); X.beginPath(); X.arc(0, 0, R - 14 * r, 0, 7); X.clip(); X.translate(0, Math.max(-40, Math.min(40, pitch)) * perDeg);
-    X.fillStyle = 'rgba(115,255,217,.05)'; X.fillRect(-2 * R, 0, 4 * R, 4 * R);
-    X.strokeStyle = C.hud; X.beginPath(); X.moveTo(-2 * R, 0); X.lineTo(2 * R, 0); X.stroke();
-    X.fillStyle = C.dim;
+    X.font = `${14 * r}px "BOB Mono",monospace`;
+    const perDeg = size * .0177, horizonY = Math.max(-40, Math.min(40, pitch)) * perDeg;
+    drawGround(X, W, H, r, horizonY);
+
+    // Nickskala am Rand in 10-Grad-Schritten, der genaue Wert steht unten. Oben und unten bleibt Platz für Bogen und Zahlen.
+    X.strokeStyle = C.dim; X.lineWidth = 1.5 * r;
     for (const p of [-20, -10, 10, 20]) {
-      const y = -p * perDeg, w = R * .62; X.strokeStyle = C.dim; X.setLineDash(p < 0 ? [6 * r, 5 * r] : []);
-      X.beginPath(); X.moveTo(-w, y); X.lineTo(-w + 26 * r, y); X.moveTo(w, y); X.lineTo(w - 26 * r, y); X.stroke(); X.fillText(Math.abs(p), w + 6 * r, y);
+      const y = horizonY - p * perDeg, x = W / 2 - 4 * r, l = (p % 20 ? 7 : 12) * r; if (Math.abs(y) > H / 2 - 30 * r) continue;
+      X.setLineDash(p < 0 ? [3 * r, 2 * r] : []);
+      X.beginPath(); X.moveTo(-x, y); X.lineTo(-x + l, y); X.moveTo(x, y); X.lineTo(x - l, y); X.stroke();
     }
-    X.restore(); X.setLineDash([]);
-    X.save(); X.rotate((Math.max(-90, Math.min(90, -roll)) - 90) * Math.PI / 180); X.fillStyle = C.hud;
-    X.beginPath(); X.moveTo(R - 14 * r, 0); X.lineTo(R - 26 * r, -6 * r); X.lineTo(R - 26 * r, 6 * r); X.fill(); X.restore();
+    X.setLineDash([]);
+
+    // Rollskala: nur ein flacher Bogen am oberen Rand.
+    const R = size * .62, top = R - H / 2 + 8 * r, rad = d => (d - 90) * Math.PI / 180;
+    X.save(); X.translate(0, top); X.beginPath(); X.strokeStyle = C.dim;
+    for (let a = -30; a <= 30; a += 5) { const t = rad(a), l = (a % 10 ? 5 : 10) * r; X.moveTo(Math.cos(t) * R, Math.sin(t) * R); X.lineTo(Math.cos(t) * (R - l), Math.sin(t) * (R - l)); }
+    X.stroke(); X.rotate(rad(Math.max(-33, Math.min(33, -roll)))); X.fillStyle = C.hud;
+    X.beginPath(); X.moveTo(R - 13 * r, 0); X.lineTo(R - 24 * r, -6 * r); X.lineTo(R - 24 * r, 6 * r); X.fill(); X.restore();
+
     const f = v => valid ? (v <= -.05 ? '-' : '+') + Math.abs(v).toFixed(1).padStart(4, '0') : '--.-';
-    X.fillStyle = C.hud; X.textBaseline = 'bottom';
+    X.fillStyle = C.hud; X.textBaseline = 'bottom'; X.textAlign = 'left';
     X.fillText('ROLL ' + f(roll), -W / 2 + 4 * r, H / 2 - 2 * r); X.textAlign = 'right'; X.fillText('NICK ' + f(pitch), W / 2 - 4 * r, H / 2 - 2 * r);
   }
 
-  const tryBuild = () => { try { model = build(modelBytes); } catch (e) { model = null; } };
-  glCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); model = null; });
+  const tryBuild = () => { try { model = build(modelBytes); } catch (e) { model = null; } glCanvas.hidden = !model; };
+  glCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); model = null; glCanvas.hidden = true; });
   glCanvas.addEventListener('webglcontextrestored', tryBuild);
   (async function load(attempt) {
     try { const r = await fetch('/bob_hud.glb'); if (!r.ok) throw 0; modelBytes = await r.arrayBuffer(); tryBuild(); }
@@ -99,6 +133,7 @@ const Horizon = (() => {
 
   return {
     draw(angles, roll, pitch, valid) { if (model) drawModel(angles, roll, pitch); drawHud(roll, pitch, valid); },
+    moveFloor, floor,
     hasModel: () => !!model,
   };
 })();

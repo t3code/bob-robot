@@ -76,9 +76,9 @@ void test_full_cycle() {
   phase("tilt", 1.5f, {0, 0, -1, -1, 0});
   phase("stop", 1, {});
   TEST_ASSERT_TRUE(r.brain.playGesture(gestureIndex("wave")));
-  phase("wave", 4, {});
+  phase("wave", 5, {});  // bis 0,8 s zur Ruhe kommen, dann 4,04 s winken
   TEST_ASSERT_TRUE(r.brain.playGesture(gestureIndex("wave")));
-  phase("wave_interrupted", 1.4f, {});
+  phase("wave_interrupted", 1.8f, {});
   phase("wave_interrupted", 1.5f, {1, 0, 0, 0, 0});  // loslaufen, während ein Bein oben ist
   phase("off_while_walking", 1, {1, 0, 0, 0, 0});
   r.brain.powerOff(r.controller);
@@ -196,23 +196,6 @@ void test_change_style_while_walking() {
   TEST_ASSERT_TRUE(r.worstStepDeg <= servo::kMaxSpeedDegS * kDt + 1e-3f);
 }
 
-// KIDS übergeht Gangart und Tempo, vergisst die Einstellung aber nicht.
-void test_kids_is_slow_and_keeps_style() {
-  auto widest = [](bool kids) {
-    Robot r;
-    r.brain.setStyle({3, motion::kMoodOff, 1, 1});
-    r.brain.setKids(kids);
-    TEST_ASSERT_EQUAL(3, r.brain.style().gait);
-    r.brain.powerOn(r.controller, false);
-    r.run(4);
-    r.worstStepDeg = 0;
-    const Drive forward{1, 0, 0, 0, 0};
-    r.run(4, &kUpright, &forward);
-    return r.worstStepDeg;
-  };
-  TEST_ASSERT_TRUE(widest(true) < 0.7f * widest(false));
-}
-
 void test_body_yaw_turns_all_hips_and_returns() {
   Robot r;
   r.brain.setStyle({0, motion::kMoodOff, 1, 1});
@@ -242,7 +225,6 @@ int main(int, char**) {
   RUN_TEST(test_broken_drive_values);
   RUN_TEST(test_every_style);
   RUN_TEST(test_change_style_while_walking);
-  RUN_TEST(test_kids_is_slow_and_keeps_style);
   RUN_TEST(test_body_yaw_turns_all_hips_and_returns);
   return UNITY_END();
 }

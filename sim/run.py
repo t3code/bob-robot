@@ -19,6 +19,7 @@ MOVES = {
 BASIC = list(MOVES)
 MOVES.update({g: (G.duration(g), lambda t, g=g: G.pose(g, t)) for g in G.GESTURES})
 COM_SHIFTS_MM = [(0, 0), (6, -6), (-6, 6)]
+SITTING, MAX_SIT_TILT_DEG = ("wave", "paw"), 21     # sie setzen sich absichtlich hin
 MAX_GESTURE_TILT_DEG, MAX_GESTURE_DRIFT_MM, MAX_GESTURE_TURN_DEG = 16, 25, 15
 
 
@@ -88,7 +89,7 @@ if __name__ == "__main__":
             for (_, job), shift in zip(jobs, COM_SHIFTS_MM * len(G.GESTURES)):
                 r = job.result()
                 speed, drift = G.top_speed(r["move"]), math.hypot(r["forward_mm"], r["left_mm"])
-                good = r["max_tilt_deg"] < MAX_GESTURE_TILT_DEG and drift < MAX_GESTURE_DRIFT_MM and abs(r["yaw_deg"]) < MAX_GESTURE_TURN_DEG and not r["feet_touch"] and not r["belly_touch"] and speed < G.MAX_SPEED_DEG_S
+                good = r["max_tilt_deg"] < (MAX_SIT_TILT_DEG if r["move"] in SITTING else MAX_GESTURE_TILT_DEG) and drift < MAX_GESTURE_DRIFT_MM and abs(r["yaw_deg"]) < MAX_GESTURE_TURN_DEG and not r["feet_touch"] and not r["belly_touch"] and speed < G.MAX_SPEED_DEG_S
                 ok &= good
                 print(f"{'OK    ' if good else 'FEHLER'} {r['move']:12} {str(shift):8} {G.duration(r['move']):4.1f} s  Neigung {r['max_tilt_deg']:4.1f}  verschoben {drift:4.1f} mm  gedreht {r['yaw_deg']:+5.1f}  {speed:3.0f} Grad/s  Drehmoment {r['max_torque_Nm']:.2f}  Fusskontakt {r['feet_touch'] or 'nein'}  Bauch {'JA' if r['belly_touch'] else 'nein'}")
         sys.exit(0 if ok else 1)

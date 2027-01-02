@@ -17,7 +17,14 @@ const char* modeName(Mode mode) {
 }
 
 Controller::Controller(const Calibration& calibration, const motion::Pose& lastPose)
-    : calibration_(calibration), current_(motion::limit(lastPose)), target_(current_) {}
+    : calibration_(calibration), current_(motion::limit(lastPose)), target_(current_) {
+  assumeLying();
+}
+
+void Controller::assumeLying() {
+  for (auto& leg : current_) leg.liftDeg = motion::kRestLiftDeg;
+  target_ = current_;
+}
 
 bool Controller::activate(bool dryRun) {
   if (mode_ != Mode::Off || !(dryRun || calibration_.complete())) return false;
@@ -38,11 +45,13 @@ bool Controller::setTarget(const motion::Pose& target) {
 void Controller::off() {
   dryRun_ = false;
   if (mode_ == Mode::Estop) return;
+  if (mode_ != Mode::Off) assumeLying();
   mode_ = Mode::Off;
   calibrationJoint_ = -1;
 }
 
 void Controller::estop() {
+  assumeLying();
   mode_ = Mode::Estop;
   dryRun_ = false;
   calibrationJoint_ = -1;
@@ -79,6 +88,30 @@ bool Controller::calibrationAllToMount() {
   calibrationJoint_ = kJointCount;
   modeTimeS_ = 0;
   target_ = mountPose();
+  return true;
+}
+
+bool Controller::calibrationMoveAll(float hipOutDeg, float liftDeg) {
+  if (!std::isfinite(hipOutDeg) || !std::isfinite(liftDeg)) return false;
+  motion::Pose pose;
+  pose.fill({hipOutDeg, liftDeg});
+  return calibrationMoveTo(pose);
+}
+
+bool Controller::calibrationMoveTo(const motion::Pose& target) {
+  if (mode_ != Mode::Calibration) return false;
+  if (calibrationJoint_ != kJointCount) modeTimeS_ = 0;  // sonst laufen schon alle
+  calibrationJoint_ = kJointCount;
+  target_ = motion::limit(target);
+  return true;
+}
+
+bool Controller::calibrationShiftTrims(const Calibration& calibration) {
+  if (mode_ != Mode::Calibration) return false;
+  for (int i = 0; i < kJointCount; ++i)
+    jointAngle(current_, i) += calibration_.joints[i].trimDeg - calibration.joints[i].trimDeg;
+  calibration_ = calibration;
+  current_ = target_ = motion::limit(current_);
   return true;
 }
 

@@ -14,7 +14,7 @@ OUT = ROOT / "firmware/lib/motion/gaits_data.cpp"
 # id, Titel, Datei im Studio, Beschreibung. Reihenfolge = Index in der Firmware, 0 gilt ab Werk und bei KIDS.
 GAITS = [
     ("elegant", "ELEGANT", "Elegant", "Gleitet, ganz ruhig"),
-    ("brisk", "ZÜGIG", "Zügig und schön", "Alltag: ruhig und zügiger"),
+    ("brisk", "ZÜGIG", "Zügig und schön", "Für jeden Tag, ruhig und etwas zügiger"),
     ("quick", "FLOTT", "Flott", "Schnell, noch sauber"),
     ("sprint", "SPRINT", "Sprint", "Vollgas, laut, braucht viel Akku"),
 ]

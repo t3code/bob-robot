@@ -15,6 +15,7 @@ constexpr uint16_t kBusTimeoutMs = 10;
 constexpr uint32_t kImuPeriodUs = 10000;
 constexpr uint32_t kTouchPeriodMs = 15;
 constexpr uint32_t kTouchReleaseMs = 80;
+constexpr uint32_t kTouchWakePeriodMs = 200;
 constexpr uint32_t kEyesPeriodMs = 33;
 constexpr uint32_t kProbePeriodMs = 2000;
 constexpr int kMaxImuFailures = 5;
@@ -34,6 +35,7 @@ EyeRequest eyeRequest;       // geschützt durch stateLock
 portMUX_TYPE stateLock = portMUX_INITIALIZER_UNLOCKED;
 volatile bool touchEdge = false;
 volatile bool scanRequested = false;
+volatile bool touchInfoRequested = false;
 volatile int eyeRaisePx = eyes::kDefaultRaisePx;
 uint8_t oledAddress = board::kI2cAddrEyes;  // nur im I2C-Task benutzt
 
@@ -122,6 +124,24 @@ void scanBus() {
   Wire.begin(board::kPins.i2cSda, board::kPins.i2cScl, kBusHz);
 }
 
+// Ab Werk schläft der FT3168 nach 10 s ohne Berührung ein, dann wirken Tasten träge. Am Board gemessen (30.12.2026):
+// 0x86 (Schlaf abschalten) wirkt nicht, 0x87 (Sekunden bis zum Schlaf) schon. Schläft er, lehnt er Befehle ab, wacht
+// durch 0xA5 = 0 aber nach kurzer Zeit auf. Liefert false, solange er schläft.
+bool touchKeepAwake() {
+  return writeRegister(board::kI2cAddrTouch, 0xA5, 0x00) && writeRegister(board::kI2cAddrTouch, 0x87, 0xFF);
+}
+
+// Einstellungen des FT3168 zeigen. Schläft er, antwortet er nicht.
+void printTouchRegisters() {
+  for (int reg = 0x80; reg < 0xB0; ++reg) {
+    if (reg % 16 == 0) Serial.printf("%sTouch 0x%02X:", reg > 0x80 ? "\n" : "", reg);
+    uint8_t value = 0;
+    if (readRegisters(board::kI2cAddrTouch, reg, &value, 1)) Serial.printf(" %02X", value);
+    else Serial.print(" --");
+  }
+  Serial.println();
+}
+
 // --- Augen-OLED SSD1306 ---
 bool oledCommands(const uint8_t* commands, size_t count) {
   Wire.beginTransmission(oledAddress);
@@ -190,7 +210,8 @@ void run(void*) {
   float gazeX = 0, gazeY = 0;
   int imuFailures = 0, nextPage = eyes::kPages;
   uint32_t lastImuUs = 0, nextImuUs = 0, lastTouchMs = 0, lastContactMs = 0, lastEyesMs = 0, lastProbeMs = 0;
-  bool firstProbe = true;
+  bool firstProbe = true, touchAwake = false;
+  uint32_t lastWakeMs = 0;
 
   for (;;) {
     vTaskDelay(1);
@@ -199,6 +220,11 @@ void run(void*) {
     if (scanRequested) {
       scanRequested = false;
       scanBus();
+    }
+
+    if (touchInfoRequested) {
+      touchInfoRequested = false;
+      printTouchRegisters();
     }
 
     // Fehlende Teilnehmer regelmäßig suchen, damit ein Wackelkontakt keinen Neustart braucht.
@@ -224,6 +250,11 @@ void run(void*) {
         s.imuFound = imuFound;
         s.oledFound = oledFound;
       });
+    }
+
+    if (touchFound && !touching && nowMs - lastWakeMs >= (touchAwake ? kProbePeriodMs : kTouchWakePeriodMs)) {
+      lastWakeMs = nowMs;
+      touchAwake = touchKeepAwake();
     }
 
     const uint32_t nowUs = micros();
@@ -333,6 +364,7 @@ void begin() {
 void setEyeRaise(int px) { eyeRaisePx = px; }
 
 void requestScan() { scanRequested = true; }
+void requestTouchInfo() { touchInfoRequested = true; }
 
 void chooseExpression(int index) {
   updateState([&](auto&) { eyeRequest.chosen = index < eyes::kExpressionCount ? index : -1; });

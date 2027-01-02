@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BOB</title>
+<link rel="icon" href="icon-192.png">
+<!--CSS-->
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--color-background);color:var(--color-hud);font:17px/1.5 "BOB Mono",ui-monospace,Consolas,monospace}
+main{width:100%;max-width:440px}
+h1{margin:0 0 8px;font-size:24px;font-weight:400}
+p{margin:0 0 14px}
+.address{font-size:24px;user-select:all;-webkit-user-select:all}
+.muted{color:#8FB5B0;font-size:15px}
+a{display:flex;align-items:center;justify-content:center;min-height:56px;margin:20px 0 0;background:var(--color-active);color:var(--color-background);font-size:20px;text-decoration:none;
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section id="start">
+    <h1>Du bist mit BOB verbunden</h1>
+    <p>Tippe auf WEITER. Öffne danach Chrome oder Safari und gib diese Adresse ein:</p>
+    <p class="address">192.168.4.1</p>
+    <a id="next" href="/portal/done">WEITER</a>
+  </section>
+  <section id="done" hidden>
+    <h1>Fertig</h1>
+    <p>Dieses Fenster schließt sich gleich. Wenn nicht, schließ es selbst.</p>
+    <p>Öffne jetzt Chrome oder Safari und gib diese Adresse ein:</p>
+    <p class="address">192.168.4.1</p>
+    <p class="muted">Dort kannst du unter MENÜ, EINSTELLUNGEN auch ein BOB-Symbol für den Startbildschirm anlegen.</p>
+    <p class="muted">Fragt das Handy, ob es ohne Internet verbunden bleiben soll: Ja wählen.</p>
+  </section>
+</main>
+<script>
+'use strict';
+const ua = navigator.userAgent, done = location.search === '?done';
+// Anmeldefenster: Android meldet sich mit „wv“, iPhone und iPad ohne „Safari“. Ein richtiger Browser kann gleich zu BOB.
+if (!/; wv\)/.test(ua) && /Safari\//.test(ua)) fetch('/portal/done').finally(() => location.replace('/'));
+document.getElementById('start').hidden = done; document.getElementById('done').hidden = !done;
+</script>
+</body>
+</html>

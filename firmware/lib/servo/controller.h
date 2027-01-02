@@ -36,6 +36,10 @@ class Controller {
   bool beginCalibration();
   bool calibrationMoveJoint(int joint, float angleDeg);  // bestromt nur dieses eine Gelenk
   bool calibrationAllToMount();                          // alle nacheinander in Servomitte
+  bool calibrationMoveAll(float hipOutDeg, float liftDeg);  // alle Beine gleich, langsam
+  bool calibrationMoveTo(const motion::Pose& target);
+  // Neue Nullpunkte ohne Ruck: Die Servos bleiben stehen, nur ihre Winkel heißen danach anders.
+  bool calibrationShiftTrims(const Calibration& calibration);
   void setCalibration(const Calibration& calibration);
 
   Pulses step(float dtS);
@@ -46,6 +50,7 @@ class Controller {
   bool settled() const;
 
  private:
+  void assumeLying();  // stromlos sackt BOB auf den Bauch, von dort geht es beim nächsten Einschalten los
   bool jointEnabled(int joint) const;
 
   Calibration calibration_;

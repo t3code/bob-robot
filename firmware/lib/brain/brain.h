@@ -10,7 +10,6 @@
 namespace brain {
 
 constexpr float kMinSpeed = 0.3f;   // langsamster Wert des Tempo-Reglers
-constexpr float kKidsSpeed = 0.6f;  // KIDS-Sperre: erste Gangart, ruhig und fest
 constexpr float kDriveTimeoutS = 0.4f;  // Totmann
 constexpr float kFallenTiltDeg = 60, kUprightTiltDeg = 30;
 constexpr float kFallenAfterS = 0.3f, kUprightAfterS = 1.0f;
@@ -42,14 +41,13 @@ class Brain {
   // Nur im Stand (AKTIV). Läuft BOB gerade aus, wartet die Geste. Joystick oder AUS brechen sie weich ab.
   bool playGesture(int index);
   void setStyle(const Style& style);
-  void setKids(bool on);
   void setLevel(const sense::Vec3f& up) { level_ = up; }  // Nulllage auf ebenem Boden
 
   // Vor controller.step() aufrufen. up == nullptr: kein Lagesensor.
   void step(servo::Controller& controller, float dtS, const sense::Vec3f* up);
 
   State state() const { return state_; }
-  const Style& style() const { return style_; }  // was eingestellt ist, auch wenn KIDS es gerade übergeht
+  const Style& style() const { return style_; }
   float gazeLeft() const { return character_.gazeLeft(); }
   float gazeUp() const { return character_.gazeUp(); }
   const sense::Vec3f& level() const { return level_; }
@@ -64,7 +62,6 @@ class Brain {
   motion::Pose activePose(float dtS);
   motion::Pose withGesture(const motion::Pose& stand, float dtS);
   bool still() const;
-  Style effective() const;
 
   State state_ = State::Rest;
   sense::Vec3f level_{0, 0, 1};
@@ -74,7 +71,6 @@ class Brain {
   float stateTimeS_ = 0;
   float tiltTimeS_ = 0;
   Style style_;
-  bool kids_ = false;
   motion::Walker walker_{motion::kGaits[0].params};
   motion::Character character_;
   bool offPending_ = false;

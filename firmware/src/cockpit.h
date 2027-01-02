@@ -13,7 +13,6 @@ struct Stats {
 };
 
 void begin(bool brownout);  // nach displayPanelBegin(), startet den Task
-bool kidsLock();
 Stats stats();
 
 // Fernbedienung für Tests über USB, aus jedem Task.

@@ -42,8 +42,8 @@ class Robot:
         self.state, self.mode, self.dry = REST, M_OFF, False
         self.pose = ref.body_pose(ref.REST)
         self.since = 0.0
+        self.auto = (0, "")
         self.style = {"gait": "elegant", "mood": "calm", "amount": 1.0, "speed": 1.0}
-        self.kids = False
         self.walker, self.character = Walker(self.gait()), Character()
         self.drive, self.drive_at, self.drive_count = (0.0,) * 6, -1e9, 0      # vor, drehen, roll, nick, Höhe, gier
         self.smooth = [0.0] * 4
@@ -95,8 +95,11 @@ class Robot:
         data = {"t": "s", "st": self.state, "m": self.mode, "dry": int(self.dry), "cal": int(self.calibrated()), "imu": 1,
                 "r": round(8 * roll, 1), "p": round(8 * pitch, 1), "a": [round(a, 1) for leg in ref.LEGS for a in self.pose[leg]],
                 "g": list(gestures.GESTURES).index(self.gesture) if self.gesture else -1, "gt": int(self.gesture_time * 1000),
-                "gait": GAIT_IDS.index(self.style["gait"]), "mood": MOOD_IDS.index(self.style["mood"]), "amt": self.style["amount"], "spd": self.style["speed"], "kid": int(self.kids),
+                "gait": GAIT_IDS.index(self.style["gait"]), "mood": MOOD_IDS.index(self.style["mood"]), "amt": self.style["amount"], "spd": self.style["speed"],
                 "me": 1 if client == self.owner else 0 if self.owner else 2}
+        data["al"], data["alt"] = self.auto
+        moving = self.state == ACTIVE and time.monotonic() - self.drive_at < DEADMAN_S
+        data["mv"] = [round(a, 2) for a in self.drive[:2]] if moving else [0, 0]
         if slow:
             data.update(rssi=-48, up=int(time.monotonic()), heap=170, psram=8100, tick=310, jit=40, err=0, oled=1,
                         cl=len(self.clients))
@@ -155,8 +158,6 @@ class Robot:
         elif c == "look":
             self.look = (d["x"], d["y"])
         elif c == "style":
-            if self.kids and ("gait" in d or "speed" in d):
-                return [(client, self.note("KIDS-Sperre ist an", True))]
             if d.get("gait", "elegant") in GAIT_IDS and d.get("mood", "off") in MOOD_IDS:
                 self.style.update({k: d[k] for k in ("gait", "mood", "amount", "speed") if k in d})
                 self.style["speed"] = ref.clamp(self.style["speed"], 0.3, 1.0)
@@ -167,12 +168,20 @@ class Robot:
             return self.calibrate(client, d)
         return []
 
+    def finish_auto(self):
+        self.auto = (2, "Heber eingestellt, jetzt speichern")
+        for name in JOINTS[1::2]:
+            self.calibration["joints"][name]["trimDeg"] = 2.0
+
     def calibrate(self, client, d):
         op, joints = d["op"], self.calibration["joints"]
         if op == "start" and self.mode == M_OFF:
             self.mode = M_CALIBRATION
         elif op == "mid" and self.mode == M_CALIBRATION:
-            self.pose = {leg: (20.0, 30.0) for leg in ref.LEGS}
+            self.pose = {leg: (0.0, 0.0) for leg in ref.LEGS}
+        elif op == "auto" and self.mode == M_CALIBRATION:
+            self.auto = (1, "Vorn links: sucht den Boden")
+            asyncio.get_running_loop().call_later(1, self.finish_auto)
         elif op == "move" and self.mode == M_CALIBRATION:
             leg = ref.LEGS[d["j"] // 2]
             angles = list(self.pose[leg])
@@ -188,14 +197,19 @@ class Robot:
         return [(client, {"t": "cal", "cal": self.calibration})] if op in ("get", "set", "import") else []
 
 
+KINDS = {"html": "text/html; charset=utf-8", "glb": "model/gltf-binary", "json": "application/json", "png": "image/png"}
+
+
 def http(connection, request):
     if request.path == "/ws":
         return None
+    if request.path == "/portal/done":
+        return Response(302, "Found", Headers({"Location": "/portal.html?done", "Content-Length": "0", "Connection": "close"}), b"")
     name = request.path.split("?")[0].lstrip("/") or "index.html"
     found = build_web.files().get(name)  # bei jedem Aufruf frisch: speichern, neu laden, fertig
     if found is None:
         return connection.respond(HTTPStatus.NOT_FOUND, "Nicht gefunden\n")
-    kind = "text/html; charset=utf-8" if name.endswith(".html") else "model/gltf-binary"
+    kind = KINDS[name.rsplit(".", 1)[1]]
     headers = Headers({"Content-Type": kind, "Content-Length": str(len(found)), "Cache-Control": "no-store", "Connection": "close"})
     return Response(200, "OK", headers, found)
 

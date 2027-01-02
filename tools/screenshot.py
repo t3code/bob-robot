@@ -50,7 +50,7 @@ def shoot(s, name, mask):
     w, h, px = result
     rgb = bytearray(b"".join(bytes(((p >> 11) * 255 // 31, (p >> 5 & 63) * 255 // 63, (p & 31) * 255 // 31)) for p in px))
     if mask:
-        for y in range(286, 312):
+        for y in range(230, 256):
             rgb[(y * w + 16) * 3:(y * w + 264) * 3] = b"\x50" * 744
     png(ROOT / f".tmp/lcd-{name}.png", w, h, bytes(rgb))
     print(f"lcd-{name}.png", flush=True)

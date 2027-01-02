@@ -7,6 +7,7 @@ certifi==2026.11.20
 charset-normalizer==3.5.3
 click==8.5.1
 colorama==0.4.6
+fast_simplification==0.2.0
 fonttools==4.69.1
 freetype-py==2.5.1
 glfw==2.11.1

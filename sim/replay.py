@@ -17,7 +17,7 @@ from run import tiltdeg, yaw  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 LEGS = ("LF", "RF", "LR", "RR")
-MAX_TILT_DEG = 15
+MAX_TILT_DEG, MAX_SIT_TILT_DEG = 15, 21   # beim Winken setzt er sich hin
 
 
 def main():
@@ -56,7 +56,7 @@ def main():
                         touch.add((a, b))
         dx, dy = (d.qpos[:2] - start[:2]) * 1000
         ahead = dx * math.cos(heading) + dy * math.sin(heading)
-        good = tilt < MAX_TILT_DEG and not touch
+        good = tilt < (MAX_SIT_TILT_DEG if name.startswith("wave") else MAX_TILT_DEG) and not touch
         ok &= good
         print(f"{'OK    ' if good else 'FEHLER'} {name:18} {count * 0.02:4.1f} s  vor {ahead:+7.1f} mm  gedreht {turned:+7.1f} Grad"
               f"  Neigung max {tilt:4.1f}  Hoehe {d.qpos[2] * 1000:4.1f} mm  Fusskontakt {sorted(touch) or 'nein'}")

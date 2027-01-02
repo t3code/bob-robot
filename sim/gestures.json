@@ -6,21 +6,21 @@
   "wink_left": "ZWINKERN LINKS", "wink_right": "ZWINKERN RECHTS", "cool": "COOL", "loading": "LADEN", "battery_low": "AKKU LEER", "searching": "SUCHT VERBINDUNG"
  },
  "poses": {
-  "_": "Dreibeinstand: Schwerpunkt sicher zwischen LF, LR und RR, auch wenn er 6 mm anders liegt. Per Simulation ausgesucht.",
-  "tripod": {"LF": [32, 40], "RF": [12, 40], "LR": [-6, 34], "RR": [-12, 40]}
+  "_": "Sitz: Hintern tief, Nase hoch, alle vier Füße am Boden. RF darf danach hoch: Der Schwerpunkt liegt dann 35 mm innerhalb der drei anderen Füße. Per Simulation ausgesucht.",
+  "sit": {"LF": [32, 60], "RF": [14, 50.0], "LR": [26, 5], "RR": [-10, 19]}
  },
  "gestures": [
   {"id": "wave", "title": "WINKEN", "keys": [
-   {"dt": 0.5, "pose": "tripod", "e": "happy", "look": [-0.5, 0.4], "beep": [660, 880]},
-   {"dt": 0.4, "pose": "tripod", "legs": {"RF": [22, 6]}},
+   {"dt": 0.75, "pose": "sit", "e": "happy", "look": [-0.5, 0.4], "beep": [660, 880]},
+   {"dt": 0.4, "pose": "sit", "legs": {"RF": [22, 6]}},
    {"repeat": 3, "keys": [
-    {"dt": 0.24, "pose": "tripod", "legs": {"RF": [35, 4]}},
-    {"dt": 0.24, "pose": "tripod", "legs": {"RF": [10, 4]}}]},
-   {"dt": 0.4, "pose": "tripod"},
-   {"dt": 0.4, "e": "wink_left"}, {"dt": 0.3, "e": "neutral"}]},
+    {"dt": 0.24, "pose": "sit", "legs": {"RF": [35, 2]}},
+    {"dt": 0.24, "pose": "sit", "legs": {"RF": [8, 8]}}]},
+   {"dt": 0.4, "pose": "sit"},
+   {"dt": 0.7, "e": "wink_left", "look": [0, 0]}, {"dt": 0.3, "e": "neutral"}]},
   {"id": "bow", "title": "VERBEUGEN", "keys": [
-   {"dt": 0.8, "b": {"h": 36, "p": -8}, "e": "happy", "look": [0, -0.8], "beep": [520, 440]},
-   {"dt": 0.7, "b": {"h": 36, "p": -8}}, {"dt": 0.8, "look": [0, 0]}, {"dt": 0.2, "e": "neutral"}]},
+   {"dt": 0.9, "b": {"h": 36, "p": -13}, "e": "happy", "look": [0, -0.8], "beep": [520, 440]},
+   {"dt": 0.7, "b": {"h": 36, "p": -13}}, {"dt": 0.9, "look": [0, 0]}, {"dt": 0.2, "e": "neutral"}]},
   {"id": "nod", "title": "NICKEN", "keys": [
    {"repeat": 3, "keys": [
     {"dt": 0.24, "b": {"p": -6}, "e": "happy", "look": [0, -0.7], "beep": [700]},
@@ -69,19 +69,19 @@
     {"dt": 0.2, "b": {"h": 30}, "e": "delighted", "look": [0, -0.2], "beep": [660]}, {"dt": 0.2, "b": {"h": 54}, "look": [0, 0.5], "beep": [990]}]},
    {"dt": 0.25, "look": [0, 0]}, {"dt": 0.3, "e": "neutral"}]},
   {"id": "sniff", "title": "SCHNÜFFELN", "keys": [
-   {"dt": 0.5, "b": {"h": 34, "p": -6, "y": 7}, "e": "suspicious", "look": [0.6, -0.8]},
-   {"repeat": 3, "keys": [{"dt": 0.12, "b": {"h": 34, "p": -8, "y": 7}, "beep": [1400]}, {"dt": 0.12, "b": {"h": 34, "p": -5, "y": 7}}]},
-   {"dt": 0.6, "b": {"h": 34, "p": -6, "y": -7}, "look": [-0.6, -0.8]},
-   {"repeat": 3, "keys": [{"dt": 0.12, "b": {"h": 34, "p": -8, "y": -7}, "beep": [1400]}, {"dt": 0.12, "b": {"h": 34, "p": -5, "y": -7}}]},
+   {"dt": 0.6, "b": {"h": 34, "p": -9, "y": 7}, "e": "suspicious", "look": [0.6, -0.8]},
+   {"repeat": 3, "keys": [{"dt": 0.12, "b": {"h": 34, "p": -12, "y": 7}, "beep": [1400]}, {"dt": 0.12, "b": {"h": 34, "p": -8, "y": 7}}]},
+   {"dt": 0.6, "b": {"h": 34, "p": -9, "y": -7}, "look": [-0.6, -0.8]},
+   {"repeat": 3, "keys": [{"dt": 0.12, "b": {"h": 34, "p": -12, "y": -7}, "beep": [1400]}, {"dt": 0.12, "b": {"h": 34, "p": -8, "y": -7}}]},
    {"dt": 0.4, "b": {"h": 42, "p": 3}, "e": "surprised", "look": [0, 0.4], "beep": [880, 1320]}, {"dt": 0.4}, {"dt": 0.1, "e": "neutral", "look": [0, 0]}]},
   {"id": "paw", "title": "PFOTE GEBEN", "keys": [
-   {"dt": 0.5, "pose": "tripod", "e": "happy", "look": [-0.3, -0.2], "beep": [600]},
-   {"dt": 0.5, "pose": "tripod", "legs": {"RF": [30, 6]}},
-   {"dt": 0.7, "pose": "tripod", "legs": {"RF": [30, 6]}},
+   {"dt": 0.75, "pose": "sit", "e": "happy", "look": [-0.3, 0.4], "beep": [600]},
+   {"dt": 0.5, "pose": "sit", "legs": {"RF": [30, 12]}},
+   {"dt": 0.8, "pose": "sit", "legs": {"RF": [30, 12]}},
    {"repeat": 3, "keys": [
-    {"dt": 0.2, "pose": "tripod", "legs": {"RF": [30, 16]}, "e": "delighted", "beep": [800]},
-    {"dt": 0.2, "pose": "tripod", "legs": {"RF": [30, 4]}}]},
-   {"dt": 0.5, "pose": "tripod"}, {"dt": 0.4, "look": [0, 0]}, {"dt": 0.1, "e": "neutral"}]},
+    {"dt": 0.2, "pose": "sit", "legs": {"RF": [30, 24]}, "e": "delighted", "beep": [800]},
+    {"dt": 0.2, "pose": "sit", "legs": {"RF": [30, 8]}}]},
+   {"dt": 0.45, "pose": "sit"}, {"dt": 0.7, "look": [0, 0]}, {"dt": 0.1, "e": "neutral"}]},
   {"id": "look_around", "title": "UMSCHAUEN", "keys": [
    {"dt": 0.5, "b": {"y": 11, "p": 2}, "look": [1, 0.2], "beep": [500]}, {"dt": 0.6, "b": {"y": 11, "p": 2}},
    {"dt": 0.8, "b": {"y": -11, "p": 2}, "look": [-1, 0.2], "beep": [560]}, {"dt": 0.6, "b": {"y": -11, "p": 2}},

@@ -172,7 +172,7 @@ def main():
     source = (ROOT / "firmware/src/board.h").read_text(encoding="utf-8")
     pins = [int(p) for p in re.search(r"kDefaultServoPins\[8\] = \{([^}]*)\}", source)[1].split(",")]
     text(40, 48, "BOB: Schaltplan", 32, bold=True)
-    text(40, 76, "Stand 31.12.2026. Links und rechts aus Sicht des Roboters. Akku, Wandler und Servos sind so geplant, aber noch nicht zusammen getestet.", 16, MUTED)
+    text(40, 76, "Stand 02.01.2027. Links und rechts aus Sicht des Roboters. Gestrichelt: noch nicht entschieden.", 16, MUTED)
     power(), controller(), servos(pins), legend()
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1780 1280" font-family="Segoe UI, Helvetica, Arial, sans-serif">\n'
            "<title>BOB: Schaltplan</title>\n" + '<rect width="1780" height="1280" fill="#fff"/>\n' + "\n".join(out) + "\n</svg>\n")

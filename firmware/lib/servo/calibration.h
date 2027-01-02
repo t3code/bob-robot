@@ -15,8 +15,9 @@ constexpr float kMinPulseUs = 500, kMaxPulseUs = 2500, kCenterPulseUs = 1500;
 constexpr float kDefaultUsPerDeg = 2000.0f / 180.0f;
 constexpr float kMinUsPerDeg = 7, kMaxUsPerDeg = 15;
 constexpr float kMaxTrimDeg = 30;
-// Gelenkwinkel, bei dem der Servohebel in Servomitte aufgesteckt wird
-constexpr float kMountHipOutDeg = 20, kMountLiftDeg = 30;
+// Gelenkwinkel, bei dem der Servohebel in Servomitte aufgesteckt wird: Hüftbügel rechtwinklig zum Rumpf,
+// Unterseite und Füße ohne Sohlen flach auf dem Tisch
+constexpr float kMountHipOutDeg = 0, kMountLiftDeg = 0;
 
 constexpr bool isHip(int joint) { return joint % 2 == 0; }
 constexpr float mountDeg(int joint) { return isHip(joint) ? kMountHipOutDeg : kMountLiftDeg; }

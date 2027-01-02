@@ -42,7 +42,7 @@ bool Brain::powerOn(servo::Controller& controller, bool dryRun) {
   state_ = State::Waking;
   stateTimeS_ = tiltTimeS_ = 0;
   driveAgeS_ = 1e6f;
-  walker_.change(motion::kGaits[effective().gait].params);
+  walker_.change(motion::kGaits[style_.gait].params);
   walker_.reset();
   wanted_ = smooth_ = {};
   offPending_ = false;
@@ -101,23 +101,9 @@ Style checked(const Style& s) {
   return out;
 }
 
-Style Brain::effective() const {
-  Style s = style_;
-  if (kids_) {
-    s.gait = 0;
-    s.speed = kKidsSpeed;
-  }
-  return s;
-}
-
 void Brain::setStyle(const Style& style) {
   style_ = checked(style);
-  walker_.change(motion::kGaits[effective().gait].params);  // gleitet hinüber, auch mitten im Laufen
-}
-
-void Brain::setKids(bool on) {
-  kids_ = on;
-  walker_.change(motion::kGaits[effective().gait].params);
+  walker_.change(motion::kGaits[style_.gait].params);  // gleitet hinüber, auch mitten im Laufen
 }
 
 bool Brain::still() const {
@@ -134,7 +120,7 @@ motion::Pose Brain::activePose(float dtS) {
   slew(smooth_.yaw, goal.yaw, kBodySlewPerS * dtS);
   slew(smooth_.height, goal.height, kBodySlewPerS / 2 * dtS);
 
-  const Style s = effective();
+  const Style s = style_;
   motion::Overlay body = character_.step(dtS, s.mood, s.amount, walker_, !calm);
   body.rollDeg += smooth_.roll * kMaxBodyTiltDeg;
   body.pitchDeg += smooth_.pitch * kMaxBodyTiltDeg;

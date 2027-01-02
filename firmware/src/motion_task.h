@@ -2,18 +2,20 @@
 #pragma once
 #include "brain.h"
 #include "controller.h"
+#include "lift_calibrator.h"
 
 namespace motion_task {
 
 enum class CommandType : uint8_t {
-  PowerOn, DryRun, PowerOff, SetStyle, SetKids, SetLevel, ClearEstop, BeginCalibration, MoveJoint, AllToMount, SetCalibration, PlayGesture
+  PowerOn, DryRun, PowerOff, SetStyle, SetLevel, ClearEstop, BeginCalibration, MoveJoint, MoveAll, AutoLift, AllToMount, SetCalibration, PlayGesture
 };
 
 struct Command {
   CommandType type;
   int joint = -1;
   int gesture = -1;
-  float value = 0;  // Winkel in Grad, bei SetKids 0 oder 1
+  float value = 0;  // Winkel in Grad, bei MoveAll die Hüften
+  float liftDeg = 0;  // nur MoveAll
   brain::Style style{};
   sense::Vec3f up{};
   servo::Calibration calibration{};
@@ -33,6 +35,9 @@ struct Snapshot {
   motion::Pose pose;
   servo::Pulses pulsesUs;
   servo::Calibration calibration;
+  servo::LiftCalibrator::State autoLift;
+  int autoLiftLeg;  // -1: keines
+  const char* autoLiftMessage;
   uint32_t rejectedCommands;
   uint32_t worstStepUs, worstJitterUs;  // seit der letzten Abfrage mit resetWorst
 };

@@ -6,34 +6,40 @@ der Körper folgt über eine weiche Feder und schwingt nach. Reine Rechnung, dam
 from math import cos, pi, sin
 
 from bob_ref import clamp
+from walker import smoother
 
-# breath: Hub mm, Dauer s | posture: Höhe mm, Nase Grad | look: alle s, Gier Grad, Nick-Neigung | curve | bounce mm, swing Grad im Schritt | speed
+# Im Stand hält er still und macht dann eine einzelne kleine Sache: umschauen, Gewicht verlagern oder einmal tief atmen.
+# pause_s: so lange hält er etwa inne | look: Gier Grad, Nick-Neigung | move_s: so lange dreht er sich hin | shift: Gewicht
+# verlagern, Grad | breath: Hub mm | posture: Höhe mm, Nase Grad | curve | bounce mm, swing Grad im Schritt | speed
 MOODS = {
-    "off": dict(breath_mm=0.0, breath_s=4.0, posture_mm=0.0, posture_deg=0.0, look_s=0.0, look_deg=0.0, look_pitch=0.0, curve=0.0, bounce_mm=0.0, swing_deg=0.0, speed=1.0),
-    "calm": dict(breath_mm=0.8, breath_s=4.5, posture_mm=0.0, posture_deg=0.0, look_s=9.0, look_deg=4.0, look_pitch=0.0, curve=0.6, bounce_mm=0.0, swing_deg=0.0, speed=1.0),
-    "curious": dict(breath_mm=0.9, breath_s=3.4, posture_mm=1.0, posture_deg=1.0, look_s=3.5, look_deg=8.0, look_pitch=0.0, curve=1.0, bounce_mm=0.3, swing_deg=0.3, speed=1.0),
-    "happy": dict(breath_mm=1.2, breath_s=2.6, posture_mm=2.0, posture_deg=1.5, look_s=5.0, look_deg=6.0, look_pitch=1.0, curve=1.2, bounce_mm=1.2, swing_deg=1.2, speed=1.0),
-    "shy": dict(breath_mm=0.7, breath_s=3.8, posture_mm=-4.0, posture_deg=-2.5, look_s=6.0, look_deg=5.0, look_pitch=-2.0, curve=0.5, bounce_mm=0.0, swing_deg=0.0, speed=0.7),
+    "off": dict(pause_s=0.0, look_deg=0.0, look_pitch=0.0, move_s=1.0, shift_deg=0.0, breath_mm=0.0, posture_mm=0.0, posture_deg=0.0, curve=0.0, bounce_mm=0.0, swing_deg=0.0, speed=1.0),
+    "calm": dict(pause_s=5.0, look_deg=9.0, look_pitch=0.0, move_s=1.5, shift_deg=2.5, breath_mm=3.5, posture_mm=0.0, posture_deg=0.0, curve=0.6, bounce_mm=0.0, swing_deg=0.0, speed=1.0),
+    "curious": dict(pause_s=2.5, look_deg=11.0, look_pitch=0.0, move_s=1.0, shift_deg=3.0, breath_mm=3.5, posture_mm=0.5, posture_deg=1.0, curve=1.0, bounce_mm=0.3, swing_deg=0.3, speed=1.0),
+    "happy": dict(pause_s=3.0, look_deg=10.0, look_pitch=1.0, move_s=0.9, shift_deg=3.5, breath_mm=4.0, posture_mm=0.5, posture_deg=1.5, curve=1.2, bounce_mm=1.2, swing_deg=1.2, speed=1.0),
+    "shy": dict(pause_s=4.0, look_deg=9.0, look_pitch=-2.0, move_s=1.7, shift_deg=2.0, breath_mm=3.0, posture_mm=-4.0, posture_deg=-2.5, curve=0.5, bounce_mm=0.0, swing_deg=0.0, speed=0.7),
 }
 SPRING = 2 * pi * 1.8           # Nachschwingen: 1,8 Hz
 DAMPING = 0.5
 EYES_LEAD_S = 0.18
-FADE_S = 0.35
-SETTLED = 0.02
+FADE_S = 0.5
+LOOK_SHARE, SHIFT_SHARE = 0.6, 0.2      # der Rest ist Atmen
+AGAIN = 0.3                     # so oft schaut er gleich noch zur anderen Seite
+SETTLED = 0.1                   # Grad, mm: kleiner als ein Schritt des Servosignals
 
 
 class Character:
     def __init__(self, seed=1):
         self.rng = seed
         self.fade = 0.0         # 0: Ebene aus, 1: voll da
-        self.breath = 0.0       # Phase 0..1
         self.height = 0.0
         self.pos = [0.0, 0.0, 0.0]      # Roll, Nick, Gier
         self.vel = [0.0, 0.0, 0.0]
-        self.wait = 2.0         # bis zum nächsten Umschauen
-        self.hold = 0.0         # so lange schaut er noch
-        self.since = 0.0
-        self.look = [0.0, 0.0, 0.0]
+        self.wait = 2.0         # bis zum nächsten Wechsel zwischen Innehalten und Bewegen
+        self.acting = self.again = False
+        self.since, self.move = 0.0, 1.0
+        self.goal = [0.0] * 4   # Roll, Nick, Gier, Höhe: dahin will er
+        self.start = [0.0] * 4  # von hier fährt er los
+        self.now = [0.0] * 4    # so weit ist der Körper
         self.gaze = (0.0, 0.0)  # links, oben: -1..1
 
     def _random(self):          # xorshift32, 0..1
@@ -44,6 +50,39 @@ class Character:
         self.rng = x
         return (x >> 8) / 16777216.0
 
+    def _go(self, goal, move_s):
+        self.start, self.goal, self.since, self.move = self.now, goal, 0.0, move_s
+
+    def _look(self, m, side):
+        roll = 2 * self._random() - 1
+        pitch = 2 * self._random() - 1
+        yaw = 0.5 + 0.5 * self._random()
+        deg = m["look_deg"]
+        self._go([deg * 0.25 * roll, m["look_pitch"] + deg * 0.3 * pitch, side * deg * yaw, 0.0], m["move_s"])
+
+    def _next(self, m):
+        """Wechselt zwischen Innehalten und einer kleinen Sache."""
+        if self.acting and self.again:
+            self.again = False
+            self._look(m, -1.0 if self.goal[2] > 0 else 1.0)
+            self.wait = self.move + 0.6 + 1.2 * self._random()
+        elif self.acting:
+            self.acting = False
+            self._go([0.0] * 4, m["move_s"])
+            self.wait = self.move + m["pause_s"] * (0.6 + 0.8 * self._random())
+        else:
+            self.acting = True
+            kind = self._random()
+            side = 1.0 if self._random() < 0.5 else -1.0
+            if kind < LOOK_SHARE:
+                self._look(m, side)
+                self.again = self._random() < AGAIN
+            elif kind < LOOK_SHARE + SHIFT_SHARE:
+                self._go([side * m["shift_deg"], 0.0, side * m["shift_deg"], -1.0], 1.3 * m["move_s"])
+            else:
+                self._go([0.0, 0.0, 0.0, m["breath_mm"]], 1.3 * m["move_s"])
+            self.wait = self.move + 0.6 + 1.2 * self._random()
+
     def quiet(self):
         return self.fade <= 0 and abs(self.height) < SETTLED and all(abs(a) < SETTLED for a in self.pos)
 
@@ -52,40 +91,32 @@ class Character:
         m = MOODS[mood]
         on = allowed and amount > 0 and mood != "off"
         self.fade = clamp(self.fade + (dt if on else -dt) / FADE_S, 0.0, 1.0)
-        a = amount * self.fade
+        a = amount * smoother(self.fade)
         speed = min(1.0, abs(walker.v) + abs(walker.w))
 
-        if on and walker.standing() and m["look_s"] > 0:
-            if self.hold > 0:
-                self.hold -= dt
-                self.since += dt
-                if self.hold <= 0:
-                    self.look = [0.0, 0.0, 0.0]
-                    self.wait = m["look_s"] * (0.5 + self._random())
-            else:
-                self.wait -= dt
-                if self.wait <= 0:
-                    side = 1.0 if self._random() < 0.5 else -1.0
-                    self.look = [m["look_deg"] * 0.35 * (2 * self._random() - 1), m["look_pitch"] + 2.0 * (2 * self._random() - 1),
-                                 side * m["look_deg"] * (0.5 + 0.5 * self._random())]
-                    self.hold = 0.9 + 1.6 * self._random()
-                    self.since = 0.0
+        self.since += dt
+        if on and walker.standing() and m["pause_s"] > 0:
+            self.wait -= dt
+            if self.wait <= 0:
+                self._next(m)
         else:
-            self.look = [0.0, 0.0, 0.0]
-            self.hold, self.wait = 0.0, 0.5 * m["look_s"]
-        self.gaze = (clamp(self.look[2] / 8.0, -1, 1) * self.fade, clamp((self.look[1] + m["look_pitch"]) / 5.0, -1, 1) * self.fade)
-        follow = 1.0 if self.hold > 0 and self.since >= EYES_LEAD_S else 0.0
+            if any(self.goal):
+                self._go([0.0] * 4, m["move_s"])
+            self.acting = self.again = False
+            self.wait = 0.5 * m["pause_s"]
+        self.gaze = (clamp(self.goal[2] / 10.0, -1, 1) * self.fade, clamp((self.goal[1] + m["look_pitch"]) / 5.0, -1, 1) * self.fade)
+        u = smoother((self.since - EYES_LEAD_S) / self.move)
+        self.now = [s + (g - s) * u for s, g in zip(self.start, self.goal)]
 
-        self.breath = (self.breath + dt / m["breath_s"]) % 1.0
         turn = 2 * pi * walker.phase
-        target = (a * (follow * self.look[0] - 3.0 * m["curve"] * walker.w * (0.3 + 0.7 * abs(walker.v))),
-                  a * (follow * self.look[1] + m["posture_deg"] * (1 - 0.7 * walker.walk) - 0.8 * m["curve"] * clamp(0.5 * walker.accel, -1, 1)),
-                  a * (follow * self.look[2] + 4.0 * m["curve"] * walker.w))
+        target = (a * (self.now[0] - 3.0 * m["curve"] * walker.w * (0.3 + 0.7 * abs(walker.v))),
+                  a * (self.now[1] + m["posture_deg"] * (1 - 0.7 * walker.walk) - 0.8 * m["curve"] * clamp(0.5 * walker.accel, -1, 1)),
+                  a * (self.now[2] + 4.0 * m["curve"] * walker.w))
         for i in range(3):
             self.vel[i] += dt * (SPRING * SPRING * (target[i] - self.pos[i]) - 2 * DAMPING * SPRING * self.vel[i])
             self.pos[i] += dt * self.vel[i]
         self.height += clamp(a * m["posture_mm"] - self.height, -12 * dt, 12 * dt)
-        height = self.height + a * (m["breath_mm"] * sin(2 * pi * self.breath) * (1 - walker.walk) + m["bounce_mm"] * speed * cos(2 * turn))
+        height = self.height + a * (self.now[3] + m["bounce_mm"] * speed * cos(2 * turn))
         return height, self.pos[0] + a * m["swing_deg"] * walker.heading * speed * cos(turn), self.pos[1], self.pos[2]
 
 

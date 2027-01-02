@@ -40,7 +40,6 @@ constexpr float kFullSpeedMmS = 61;  // nur für das laufende Bodenraster
 enum Page { kStatus, kMore, kPageCount };
 
 storage::DisplaySettings settings;
-std::atomic<bool> kids{false};
 bool settingsDirty = false;
 uint32_t settingsChangedMs = 0;
 
@@ -302,12 +301,12 @@ void updateStatus(const motion_task::Snapshot& m, const i2c_task::Snapshot& s, u
   setText(factValues[0], net.clients > 1 ? t : net.clients ? "VERBUNDEN" : "KEINS");
   setTextColor(factValues[0], net.clients ? tokens::kColorHudRgb : tokens::kColorTextMutedRgb);
   setText(factValues[1], net.running ? net.ssid : "STARTET");
-  setText(factValues[2], settings.kids ? "KIDS" : motion::kGaits[m.style.gait].title);
+  setText(factValues[2], motion::kGaits[m.style.gait].title);
   setText(factValues[3], motion::kMoodTitles[m.style.mood]);
 }
 
 // ---------- Mehr ----------
-Button dimmer, brighter, flipButton, kidsButton;
+Button dimmer, brighter, flipButton;
 lv_obj_t *brightnessBars[5], *moreFacts;
 
 void settingsChanged() {
@@ -329,17 +328,6 @@ void onFlip(lv_event_t*) {
   settingsChanged();
 }
 
-// Einschalten: antippen. Ausschalten: lange halten, damit Kinder es nicht nebenbei tun.
-void onKids(lv_event_t* event) {
-  const auto code = lv_event_get_code(event);
-  if ((code == LV_EVENT_SHORT_CLICKED && !settings.kids) || (code == LV_EVENT_LONG_PRESSED && settings.kids)) {
-    settings.kids = !settings.kids;
-    kids = settings.kids;
-    send(CommandType::SetKids, -1, settings.kids);
-    settingsChanged();
-  }
-}
-
 void createMore(lv_obj_t* page) {
   constexpr int kH = tokens::kTouchMinDisplayPx;
   text(page, kMarginPx, 0, kContentPx, &bob_mono_16, tokens::kColorTextMutedRgb, "HELLIGKEIT", LV_TEXT_ALIGN_CENTER);
@@ -347,17 +335,12 @@ void createMore(lv_obj_t* page) {
   brighter = button(page, kWidthPx - kMarginPx - 68, 22, 68, kH, "+", onBrightness, reinterpret_cast<void*>(1));
   for (int i = 0; i < 5; ++i) brightnessBars[i] = box(page, kMarginPx + 80 + i * 19, 22 + kH / 2 - 14, 12, 28, tokens::kColorLineRgb);
   flipButton = button(page, kMarginPx, 90, kContentPx, kH, "BILD DREHEN", onFlip);
-  kidsButton = button(page, kMarginPx, 154, kContentPx, kH, "", nullptr);
-  lv_obj_add_event_cb(kidsButton.frame, onKids, LV_EVENT_ALL, nullptr);
-  moreFacts = text(page, kMarginPx, 222, kContentPx, &bob_mono_16, tokens::kColorTextMutedRgb, "", LV_TEXT_ALIGN_CENTER);
+  moreFacts = text(page, kMarginPx, 166, kContentPx, &bob_mono_16, tokens::kColorTextMutedRgb, "", LV_TEXT_ALIGN_CENTER);
 }
 
 void updateMore(const motion_task::Snapshot& m, bool textDue) {
-  setEnabled(dimmer, !settings.kids && settings.brightness > 0);
-  setEnabled(brighter, !settings.kids && settings.brightness < 4);
-  setEnabled(flipButton, !settings.kids);
-  setActive(kidsButton, settings.kids);
-  setText(kidsButton.label, settings.kids ? "KIDS AN - LANG HALTEN" : "KIDS-SPERRE");
+  setEnabled(dimmer, settings.brightness > 0);
+  setEnabled(brighter, settings.brightness < 4);
   for (int i = 0; i < 5; ++i) setFill(brightnessBars[i], i <= settings.brightness ? tokens::kColorHudRgb : tokens::kColorLineRgb);
   if (!textDue) return;
   int confirmed = 0;
@@ -512,8 +495,6 @@ void run(void* argument) {
     vTaskDelete(nullptr);
   }
   settings = storage::loadDisplaySettings();
-  kids = settings.kids;
-  if (settings.kids) send(CommandType::SetKids, -1, 1);
   displaySetFlipped(settings.flipped);
   create(argument != nullptr);
   lastActivityMs = millis();
@@ -540,8 +521,7 @@ void run(void* argument) {
 
 namespace cockpit {
 
-void begin(bool brownout) { xTaskCreatePinnedToCore(run, "ui", 12288, brownout ? &kids : nullptr, 1, nullptr, 1); }
-bool kidsLock() { return kids; }
+void begin(bool brownout) { xTaskCreatePinnedToCore(run, "ui", 12288, brownout ? &settings : nullptr, 1, nullptr, 1); }
 
 Stats stats() {
   static uint32_t lastMs = 0, lastFrames = 0;

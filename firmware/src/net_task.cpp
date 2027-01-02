@@ -12,9 +12,9 @@
 #include <esp_wifi.h>
 
 #include <atomic>
+#include <bitset>
 
 #include "board.h"
-#include "cockpit.h"
 #include "i2c_task.h"
 #include "motion_task.h"
 #include "protocol.h"
@@ -35,6 +35,7 @@ struct TextMessage {
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 DNSServer dns;
+std::bitset<256> portalDone;  // letzte Stelle der IP: hat im Anmeldefenster WEITER getippt. Nur im Task des Webservers
 QueueHandle_t messages = nullptr;
 net_task::Info currentInfo{};
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
@@ -121,6 +122,7 @@ void calibrationMessage(uint32_t client, JsonDocument& doc) {
   if (!strcmp(op, "get")) return sendCalibration(client);
   if (!strcmp(op, "start")) command.type = CommandType::BeginCalibration;
   else if (!strcmp(op, "mid")) command.type = CommandType::AllToMount;
+  else if (!strcmp(op, "auto")) command.type = CommandType::AutoLift;
   else if (!strcmp(op, "move")) {
     command.type = CommandType::MoveJoint;
     command.joint = doc["j"] | -1;
@@ -167,8 +169,6 @@ void handle(const TextMessage& message) {
     locked([&] { return owner.grant(message.client, to); });
     return;
   }
-  const bool guarded = (!strcmp(name, "style") && (!doc["gait"].isNull() || !doc["speed"].isNull())) || !strcmp(name, "level") || (!strcmp(name, "cal") && strcmp(doc["op"] | "", "get"));
-  if (guarded && cockpit::kidsLock()) return note(message.client, "KIDS-Sperre ist an", true);
   if (!strcmp(name, "cal")) return calibrationMessage(message.client, doc);
 
   if (!strcmp(name, "look")) return i2c_task::look(doc["x"] | 0.0f, doc["y"] | 0.0f);
@@ -210,6 +210,8 @@ void handle(const TextMessage& message) {
   motion_task::send(command);
 }
 
+constexpr const char* kLegLabels[] = {"Vorn links: ", "Vorn rechts: ", "Hinten links: ", "Hinten rechts: "};
+
 void sendTelemetry(bool slow) {
   const auto m = motion_task::snapshot();
   const auto s = i2c_task::snapshot();
@@ -217,15 +219,19 @@ void sendTelemetry(bool slow) {
   wifi_sta_list_t stations{};
   if (slow) esp_wifi_ap_get_sta_list(&stations);
 
-  char out[720];
+  char out[840];
   int n = snprintf(out, sizeof(out),
                    "{\"t\":\"s\",\"st\":%d,\"m\":%d,\"dry\":%d,\"cal\":%d,\"imu\":%d,\"r\":%.1f,\"p\":%.1f,\"a\":[",
                    static_cast<int>(m.state), static_cast<int>(m.mode), m.dryRun, m.calibration.complete(), s.imuFound,
                    attitude.rollDeg, attitude.pitchDeg);
   for (int i = 0; i < servo::kJointCount; ++i)
     n += snprintf(out + n, sizeof(out) - n, "%s%.1f", i ? "," : "", servo::jointAngle(m.pose, i));
-  n += snprintf(out + n, sizeof(out) - n, "],\"g\":%d,\"gt\":%d,\"gait\":%d,\"mood\":%d,\"amt\":%.2f,\"spd\":%.2f,\"kid\":%d", m.gesture,
-                static_cast<int>(m.gestureTimeS * 1000), m.style.gait, m.style.mood, m.style.amount, m.style.speed, cockpit::kidsLock());
+  n += snprintf(out + n, sizeof(out) - n, "],\"g\":%d,\"gt\":%d,\"gait\":%d,\"mood\":%d,\"amt\":%.2f,\"spd\":%.2f", m.gesture,
+                static_cast<int>(m.gestureTimeS * 1000), m.style.gait, m.style.mood, m.style.amount, m.style.speed);
+  n += snprintf(out + n, sizeof(out) - n, ",\"al\":%d,\"alt\":\"%s%s\"", static_cast<int>(m.autoLift),
+                m.autoLiftLeg < 0 ? "" : kLegLabels[m.autoLiftLeg], m.autoLiftMessage);
+  const bool active = m.state == brain::State::Active;
+  n += snprintf(out + n, sizeof(out) - n, ",\"mv\":[%.2f,%.2f]", active ? m.drive.forward : 0, active ? m.drive.turnLeft : 0);
   if (slow) {
     const int rssi = stations.num > 0 ? stations.sta[0].rssi : 0;
     n += snprintf(out + n, sizeof(out) - n,
@@ -291,12 +297,47 @@ bool startAccessPoint() {
   return next.running;
 }
 
+// Womit die Systeme prüfen, ob das WLAN Internet hat. Die richtige Antwort schließt das Anmeldefenster.
+struct Probe {
+  const char* path;
+  int status;
+  const char* type;
+  const char* body;
+};
+constexpr char kAppleSuccess[] = "<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>";
+constexpr Probe kProbes[] = {
+    {"/generate_204", 204, "", ""},  // Android
+    {"/gen_204", 204, "", ""},
+    {"/hotspot-detect.html", 200, "text/html", kAppleSuccess},  // iPhone, iPad, Mac
+    {"/library/test/success.html", 200, "text/html", kAppleSuccess},
+    {"/connecttest.txt", 200, "text/plain", "Microsoft Connect Test"},  // Windows
+    {"/ncsi.txt", 200, "text/plain", "Microsoft NCSI"},
+    {"/success.txt", 200, "text/plain", "success\n"},  // Firefox
+};
+
+uint8_t hostNumber(AsyncWebServerRequest* request) { return request->client()->remoteIP()[3]; }
+
+void redirectTo(AsyncWebServerRequest* request, const char* path) {
+  request->redirect(String(net_task::info().address) + path);
+}
+
+// Captive Portal: Bis WEITER getippt ist, führt jede unbekannte Adresse zur kurzen Anmeldeseite.
+void onUnknownAddress(AsyncWebServerRequest* request) {
+  if (!portalDone[hostNumber(request)]) return redirectTo(request, "/portal.html");
+  for (const auto& probe : kProbes)
+    if (request->url() == probe.path) return request->send(probe.status, probe.type, probe.body);
+  redirectTo(request, "/");
+}
+
 void startServer() {
   ws.onEvent(onSocket);
   server.addHandler(&ws);
+  server.on("/portal/done", HTTP_GET, [](AsyncWebServerRequest* request) {
+    portalDone.set(hostNumber(request));
+    redirectTo(request, "/portal.html?done");
+  });
   server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html").setCacheControl("no-cache");
-  // Captive Portal: jede unbekannte Adresse führt zur Bedienseite.
-  server.onNotFound([](AsyncWebServerRequest* request) { request->redirect(net_task::info().address); });
+  server.onNotFound(onUnknownAddress);
   server.begin();
 }
 
@@ -398,7 +439,7 @@ static void socketTest() {
 }
 
 void selfTest() {
-  for (const char* path : {"/", "/bob_hud.glb", "/generate_204"}) {
+  for (const char* path : {"/", "/bob_hud.glb", "/portal.html", "/generate_204", "/portal/done", "/generate_204", "/hotspot-detect.html"}) {
     WiFiClient client;
     const uint32_t connectMs = millis();
     // Zuerst die eigene Adresse, dann die interne Schleife: so zeigt sich, ob der Server oder nur der Weg fehlt.
