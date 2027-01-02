@@ -2,7 +2,7 @@
 <title>BOB: Schaltplan</title>
 <rect width="1780" height="1280" fill="#fff"/>
 <text x="40" y="48" font-size="32" fill="#1b1f24" text-anchor="start" font-weight="700">BOB: Schaltplan</text>
-<text x="40" y="76" font-size="16" fill="#57606a" text-anchor="start">Stand 31.12.2026. Links und rechts aus Sicht des Roboters. Akku, Wandler und Servos sind so geplant, aber noch nicht zusammen getestet.</text>
+<text x="40" y="76" font-size="16" fill="#57606a" text-anchor="start">Stand 02.01.2027. Links und rechts aus Sicht des Roboters. Gestrichelt: noch nicht entschieden.</text>
 <rect x="40" y="105" width="300" height="405" rx="8" fill="#f6f8fa" stroke="#1b1f24" stroke-width="2"/>
 <text x="56" y="132" font-size="17" fill="#1b1f24" text-anchor="start" font-weight="700">Akku 2 × 18650 in Reihe (7,4 V)</text>
 <rect x="110" y="190" width="110" height="90" rx="10" fill="#fff" stroke="#1b1f24" stroke-width="2"/>

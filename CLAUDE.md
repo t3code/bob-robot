@@ -11,36 +11,50 @@ Vierbeiniger Desktop-Roboter, 8 Servos, ESP32-S3 mit AMOLED-Touchdisplay, OLED-A
 3. Neue Bewegungen zuerst in `sim/bob_ref.py` bauen und mit `python sim/run.py` prüfen, dann nach C++ portieren.
 4. Maße nie schätzen. Quelle ist `model/kinematics.json`, für Formfragen `model/cad/*.stl` (mm).
 5. Was unter **Offen** steht, beim Nutzer erfragen oder konfigurierbar machen, nicht raten.
-6. Die Geometrie kommt aus dem 3D-Modell (siehe unten). Netze und STL-Dateien hier nicht von Hand ändern. Zusammenbau: `docs/MONTAGE.md`, Hardware und Entscheidungen: `docs/PROJEKTSTAND.md`.
+6. Die Geometrie kommt aus dem 3D-Modell (siehe unten). Netze und STL-Dateien hier nicht von Hand ändern. Zusammenbau: `docs/MONTAGE.md`, Hardware, Druck und Entscheidungen: `docs/KONSTRUKTION.md`, Erkenntnisse zu Board und Firmware: `docs/ENTWICKLUNG.md`.
 7. **Nur in diesem Projektordner arbeiten.** Außerhalb nichts anlegen, ändern, löschen oder installieren. Das gilt auch für Werkzeuge, Paket-Caches und temporäre Dateien: sie liegen unter `.tools/` bzw. `.tmp/` im Projekt. Vorhandene Programme von außerhalb dürfen nur gelesen und ausgeführt werden.
 8. **Fremder Code:** Aus dem Projekt `../S.E.B. Robot` (gleiches Board) darf Code übernommen werden, dort aber nur lesen und die `secrets`-Dateien nicht öffnen. Kein Code aus anderen Laufroboter-Projekten. Unser Roboter heißt BOB.
 
 9. Locker und kurz antworten. Bei einer Frage nur antworten und nichts ändern. Genau das umsetzen, was gesagt wurde, weitere Ideen nur kurz nennen.
-10. Seit dem 27.12.2026 wird nur noch hier entwickelt. Stand davor: erster Git-Commit (lokal auch `archiv/`). Der Name ist **BOB**, auch wenn das Übergabepaket „Laufroboter“ sagt.
+10. Seit dem 27.12.2026 wird nur noch hier entwickelt. Stand davor: erster Git-Commit (lokal auch `archiv/`). Das Übergabepaket wurde am 02.01.2027 entfernt, es steht noch in der Git-Historie. Der Name ist **BOB**, auch wenn das Übergabepaket „Laufroboter“ sagt.
 
-## Aktueller Stand (29.12.2026)
+11. **README und `docs/` sind für Leute, die BOB nachbauen** (Wunsch des Nutzers, 02.01.2027): transparent, ehrlich getrennt nach „am echten BOB gesehen“ und „nur simuliert“, ohne interne Absprachen. Die gehören nur hierher. Ändert sich der Stand, die Tabelle in der README mitpflegen.
+
+## Aktueller Stand (02.01.2027)
 
 Bei Änderungen am Stand hier mitpflegen.
 
 - **Firmware 0.7:** Phasen 0 bis 7 sind in Software fertig, alle Prüfungen in `tools/ci.py` grün. **Phase 8 erst nach Freigabe des Nutzers beginnen.**
-- **Am echten Roboter ungeprüft:** Servos (nicht angeschlossen, nicht kalibriert), Laufen, Gesten. Die schnelleren Display-Tasten hat der Nutzer bestätigt (28.12.2026).
+- **KIDS-Sperre entfernt** (Wunsch des Nutzers, 30.12.2026).
+- **Servos (02.01.2027):** alle acht angeschlossen, Hörner verschraubt, Kalibrierung vollständig, bestätigt und auf BOB gespeichert. Erstes Einschalten auf dem Ständer lief in der Firmware ohne Fehler durch. IO18 nie für einen Servo nehmen (Touch-Meldeleitung, das Bein zuckt dann beim Tippen).
+- **Verrenken beim Abschalten (02.01.2027):** `ledcDetach` schnitt den laufenden Impuls ab (gemessen 98 bis 628 statt rund 1500 µs), die Servos fuhren Richtung Anschlag. Jetzt Tastgrad 0 statt Abhängen, der Impuls endet sauber, auch beim NOT-HALT (höchstens 2,5 ms). PWM an Servopins nie mitten im Impuls lösen. Ohne Servostrom nachgemessen, mit Servostrom noch zu prüfen. Messen: Konsole `pulses` (an), noch einmal `pulses` (Ergebnis).
+- **Warten im Stand (02.01.2027):** Wunsch des Nutzers: weich und ausgeprägt, aber **nicht dauernd in Bewegung**. BOB hält still und macht dann eine einzelne kleine Sache (umschauen, Gewicht verlagern, einmal tief atmen), `sim/character.py` und `lib/motion/character`. Mehr Drehen geht nicht, dann stößt die Hüfte an −12°, mehr Kippen nicht, dann der Heber an 65°: beides ruckt. Vom Nutzer am echten BOB bestätigt.
+- **Handy-UI (02.01.2027):** offener Horizont ohne Ring, der Boden läuft nach dem Fahrbefehl mit (Telemetrie `mv`). Das WLAN-Anmeldefenster zeigt nur `portal.html` mit WEITER, danach bekommt das Handy die Antwort „Internet ok“ und das Fenster soll zugehen. Steht in der App dauerhaft VERBINDE, obwohl das WLAN verbunden ist, schickt Android sie über die mobilen Daten (vom Nutzer bestätigt): ausschalten oder „ohne Internet verbunden bleiben“ wählen.
+- **Gesten (02.01.2027):** Winken und Pfote aus der Sitzpose `sit` in `sim/gestures.json` (Hintern tief, rund 16° Nase hoch, Schwerpunkt 35 statt 22 mm innerhalb der Standfüße). Verbeugen und Schnüffeln tiefer. Das Warten im Stand gefällt dem Nutzer. Die neuen Gesten sind am echten BOB noch nicht angesehen.
+- **Heber automatisch einstellen:** `lib/servo/lift_calibrator`, Handy „HEBER AUTOMATISCH“ oder Konsole `cal auto`. BOB liegt ohne TPU-Sohlen flach auf dem Tisch. In der Simulation unter 0,6° Restfehler, am echten BOB einmal gelaufen, danach lagen laut Nutzer alle Füße richtig auf. Konsole `all <huefte> <heben>` bewegt alle Beine zusammen.
+- **Am echten Roboter:** Aufstehen auf dem Tisch, Nicken und Hula liefen (02.01.2027). Ungeprüft: Laufen und die übrigen Gesten. Die schnelleren Display-Tasten hat der Nutzer bestätigt (28.12.2026).
 - **Board:** V1.1 an COM14, Seriennummer in `board.local` (nie committen). Andere ESP32 am PC (COM6, COM10, COM34) nie flashen.
 - **Druck:** alles PETG, nur die Sohlen TPU. Der weiße Rumpf ist gedruckt und brauchbar. Displayrahmen und Beingabeln sind auf Wunsch schwarz (Platte 5).
-- **Zuletzt am Modell geändert:** Der Kragen der vorderen Blende ist ein eigener flacher Ring. Der Displayrahmen wird auf vier konische Zapfen am Deckel geklebt statt geschraubt. Deckel und Rahmen müssen beide aus dieser Version sein (Platte 1 und 5). Die Wand über den Hüftmuttern im Rumpf ist 1,5 statt 1,0 mm dick, mehr geht wegen des Servos nicht (0,9 mm Luft). Dazu sind die inneren Servostege besser abgestützt (Reserve rund 3,2 statt 2,75, je nach Rechennetz 3,0 bis 3,35). Die Kabelnuten der Hüftservos sitzen jetzt auf der Achsseite (Bug und Heck), vorher waren sie falsch herum. Die Schlitze für die Kontaktbleche sind 0,8 statt 0,5 mm breit. Der Nutzer hat noch den ersten gedruckten Rumpf ohne diese vier Änderungen: Dort muss die Nut von Hand in den äußeren Steg gefeilt werden (rund 5 mm breit, 0,5 bis 0,8 mm tief), sonst passt der Servo nicht richtig herum hinein. Displayrahmen und Beingabeln sind auch im Modell schwarz. Die geänderten Platten wurden noch nicht in Bambu Studio geöffnet.
+- **Hebeltaschen (30.12.2026):** 0,30 statt 0,55 mm Luft gesamt um den Servohebel, in Hüftbügeln und Beingabeln (`horn_fit`, Platte 1 und 5). Der Nutzer druckt zuerst einen Hüftbügel als Probe.
+- **Einführnut (30.12.2026):** Die Nut für die Servowelle im unteren Arm der Hüftbügel ist auf Wunsch 1,9 statt 2,9 mm tief (`way_h`, Platte 1). Beim Aufschieben fehlen rechnerisch 0,7 mm (1,7 mm nötig, 1,0 mm frei), so weit muss sich der Bügel aufbiegen. Am gedruckten Teil noch nicht geprüft. An den Beingabeln stehen beide Flanken der Nut jetzt 45° schräg, so braucht sie keine Stützen (Platte 5, Belastungstest 3,6 bei Ziel 3).
+- **Zuletzt am Modell geändert:** Der Kragen der vorderen Blende ist ein eigener flacher Ring. Der Displayrahmen wird auf vier konische Zapfen am Deckel geklebt statt geschraubt. Deckel und Rahmen müssen beide aus dieser Version sein (Platte 1 und 5). Die Wand über den Hüftmuttern im Rumpf ist 1,5 mm dick, mehr geht wegen des Servos nicht (0,9 mm Luft). Unter der Passscheibe bleiben davon 1,0 mm. Dazu sind die inneren Servostege besser abgestützt (Reserve zuletzt 3,1 bei Ziel 3, schwankt je nach Rechennetz um einige Zehntel, schwächste Stelle ist die Wand an der Taille). Die Kabelnuten der Hüftservos sitzen jetzt auf der Achsseite (Bug und Heck), vorher waren sie falsch herum. Die Schlitze für die Kontaktbleche sind 0,8 statt 0,5 mm breit. Unter allen acht Kugellagern liegt eine Passscheibe statt eines dünnen Stegs (Wunsch des Nutzers: überall einheitlich). An der Hüfte liegt sie in einer 0,5 mm tiefen ebenen Mulde, das Lager sitzt so hoch wie vorher. In den ersten gedruckten Rumpf mit Steg kommt dort keine Scheibe. Am Knie ist die Lagerfläche der Hüftbügel jetzt ganz eben (die Rille lag auf dem Druckbett und wurde unsauber). Dazwischen kommt eine Passscheibe 3 × 5 × 0,5 mm (vom Nutzer am 29.12.2026 bestellt), der hintere Arm der Beingabel ist dafür außen 0,5 mm dicker (Platte 1 und 5, Hüftbügel und Beingabel müssen zusammenpassen). Es gibt nur noch eine weiße Platte, `druck/Platte 1 Weiss.3mf` (Wunsch des Nutzers, keine zweite daneben anlegen). Speichert der Nutzer eine Platte in Bambu Studio, steht seine Bambu-Nutzer-ID darin: vor dem Committen prüfen. Die Kante der Vertiefung an der Taille läuft ohne Kerben über den Wandknick, die Vertiefung ist 1,0 statt 1,3 mm tief. Das Augen-OLED steht 1,5 mm höher, der Deckel hat dafür innen eine Tasche und ein flacheres Feld. Das Feld hinten neben dem USB-Kanal steigt jetzt wie vorn in einem Zug an (12° statt 3,3°, damit um die Schraubenköpfe Platz bleibt): Rumpf und Deckel müssen beide neu gedruckt werden (Platte 1). Die Lage des Glases auf dem Modul ist noch geschätzt. Der Nutzer hat noch den ersten gedruckten Rumpf ohne diese vier Änderungen: Dort muss die Nut von Hand in den äußeren Steg gefeilt werden (rund 5 mm breit, 0,5 bis 0,8 mm tief), sonst passt der Servo nicht richtig herum hinein. Displayrahmen und Beingabeln sind auch im Modell schwarz. Die geänderten Platten wurden noch nicht in Bambu Studio geöffnet.
 
 **Werkzeug für Modell und Platten** (nur lokal, nicht im Git):
 - `.tmp/modell/project` ist die Arbeitskopie des Bauplans. Vor einer Änderung mit dem Artefakt vergleichen (`get_artifact`, `list_files`, `read_file`), danach mit `publish_files` (`mode: patch`, `base_version`) aktualisieren.
 - `bash .tmp/cad.sh <absoluter Projektpfad>` baut und prüft (rund 35 s), dazu `--gap a:b`, `--stl F --body B --on-bed`, `--step F --body B`, `--picture F`, `--checked all`, `--final`. Exporte parallel nur mit eigenen Kopien des Projektordners.
 - `.tmp/swap.py` tauscht ein Teil auf einer Druckplatte aus, `.tmp/merge.py` verschiebt Teile zwischen Platten.
 - Danach `model/bauplan`, `model/cad`, `model/step`, `druck/`, Doku und die Version unten abgleichen. Der Nutzer kommentiert auch direkt am Modell, dort antworten.
+- `tools/gen_hud_model.py <ordner>` tauscht Teile in `model/ui/bob_hud.glb` (Studio und Handy-Ansicht), danach `tools/build_web.py`. Die STL dafür mit `--stl F --body B` ohne `--on-bed` exportieren, Namen stehen im Skript. Ergebnis im Studio von vorn ansehen: Zu stark vereinfacht, verziehen sich Augenfenster und Beingabeln.
 
 ## 3D-Modell
 
-Artefakt „Vierbeiniger Laufroboter“ (Typ 3D Builds): https://claude.ai/artifact/NK1aX8fTg9H4kYTocgDSzK
+Artefakt „Vierbeiniger Laufroboter“ (Typ 3D Builds): https://claude.ai/artifact/Xnt1Mu2X5D2P8bZ5ApC8Zf
 
 - **Wunsch des Nutzers, bitte erhalten:** Er bearbeitet das Modell im Browser: Teile anklicken, sagen, was sich ändern soll, Gelenke bewegen, messen. Nicht in ein anderes CAD-Format umziehen, keinen eigenen 3D-Betrachter bauen, immer dasselbe Artefakt aktualisieren.
-- Vor jeder Änderung den aktuellen Stand lesen, denn er ändert auch direkt dort. Klappt der Zugriff nicht, das sagen. Es ist nur mit dem claude.ai-Konto des Nutzers erreichbar, dem es gehört. Bei „not found“ ist das falsche Konto angemeldet. Letzter Abgleich mit `model/bauplan/`: 29.12.2026, Version `1798502318-dfea`, Bauteile identisch.
-- `model/bauplan/` ist eine Sicherung des Bauplans, maßgeblich ist das Artefakt.
+- Vor jeder Änderung den aktuellen Stand lesen, denn er ändert auch direkt dort. Klappt der Zugriff nicht, das sagen. Es ist nur mit dem claude.ai-Konto des Nutzers erreichbar, dem es gehört. Bei „not found“ ist das falsche Konto angemeldet. Letzter Abgleich mit `model/bauplan/`: 30.12.2026, Version `1798678366-4070`, Bauteile identisch. Das frühere Artefakt wurde am 29.12.2026 gelöscht und aus dieser Sicherung neu angelegt, alte Links gehen nicht mehr.
+- `model/bauplan/` ist eine Sicherung des Bauplans, maßgeblich ist das Artefakt. Nie an zwei Stellen gleichzeitig am Modell arbeiten.
+- **Stil (Wunsch des Nutzers):** klare Kanten, leicht entschärft, vertiefte Felder mit schrägen Flanken, überall dieselbe Formensprache, kompakt. Die Nahaufnahmen zählen: keine schmalen Restkanten, Stufen oder Spalte, Linien parallel zur Nachbarkante. Nichts darf wackeln, möglichst ohne Stützen drucken.
+- Nach jeder Formänderung: Überschneidungen prüfen, Belastungstests neu rechnen, geänderte Druckdateien liefern und sagen, welche Platten neu sind.
 - Ändern sich Beinlängen, Gelenkpunkte, Drehbereiche oder Massen, müssen `model/kinematics.json`, Netze, Drahtmodell, `sim/bob.xml`, `sim/bob_ref.py` und `firmware/lib/motion/geometry.h` nachgezogen werden, danach `sim/make_vectors.py`, `tools/gen_gestures.py` und `tools/ci.py`. Bei Klipsen, Radien oder Deckel nicht.
 
 ## Was im Paket liegt
@@ -49,10 +63,11 @@ Artefakt „Vierbeiniger Laufroboter“ (Typ 3D Builds): https://claude.ai/artif
 |---|---|
 | `model/kinematics.json` | Maße, Grenzen, Massen, Beinzuordnung |
 | `model/ui/horizont_vorlage.html` | **Lauffähige Vorlage**: künstlicher Horizont mit halbtransparentem 3D-Modell, WebGL ohne Bibliothek. Im Browser öffnen |
-| `model/ui/bob_hud.glb` | Modell für das Web-UI, 138 kB (75 kB gzip), Gelenkknoten `hip_LF`, `lift_LF`, `foot_LF`, `link_LF` usw. |
+| `model/ui/bob_hud.glb` | Modell für Web-UI und Studio, 301 kB (178 kB gzip), Gelenkknoten `hip_LF`, `lift_LF`, `foot_LF`, `link_LF` usw. |
 | `model/ui/bob_wire.h` | Drahtmodell je Glied für das ESP-Display (int16, 0,1 mm) |
 | `model/cad/`, `model/step/` | Alle Druckteile und der zusammengebaute Roboter als STL und STEP |
 | `druck/` | Fünf Druckplatten für den Bambu P1S |
+| `docs/schaltplan.svg` | Schaltplan, auch in der README. Nicht von Hand ändern, sondern in `tools/gen_schematic.py` |
 | `sim/bob.xml`, `sim/bob.urdf` | MuJoCo-Modell (geprüft) und URDF mit Massen, Gelenkgrenzen, Meshes |
 | `sim/bob_ref.py` | Referenz: Kinematik, Gang, Hula, Einschalten, Ausschalten |
 | `sim/run.py` | Prüft alle Bewegungen, mit `--view walk` live |
@@ -84,7 +99,7 @@ Artefakt „Vierbeiniger Laufroboter“ (Typ 3D Builds): https://claude.ai/artif
 **I2C-Bus (47/48, 400 kHz), alle Teilnehmer gemeinsam:** Touch 0x38, Augen-OLED 0x3C, IMU 0x6B.
 Ein voller OLED-Frame (1024 Byte) belegt den Bus rund 25 ms. Deshalb: ein Task besitzt den Bus oder ein Mutex schützt ihn, nur geänderte Pages senden, dazwischen Touch und IMU drannehmen. Nie im Bewegungs-Task auf I2C warten.
 
-**Augen-OLED:** 0,96 Zoll SSD1306, 128 × 64, 3V3. Steckt kopfüber, also Bild um 180° drehen. Das Modul sitzt 1 mm tiefer als die Fenstermitte: Augen 5 Pixel nach oben (Konsole `eyeraise`), die untersten 2 Pixelzeilen bleiben frei.
+**Augen-OLED:** 0,96 Zoll SSD1306, 128 × 64, 3V3. Steckt kopfüber, also Bild um 180° drehen. Im ersten gedruckten Rumpf sitzt das Modul zu tief: Augen ab Werk 5 Pixel nach oben (Konsole `eyeraise`). Im neuen Rumpf (Modul 1,5 mm höher) `eyeraise 0` einstellen und dann nach Augenmaß, die untersten 2 Pixelzeilen bleiben frei.
 
 **Servos:** 8 × MF90 (MG90-Klasse, 180°). 50 Hz. Startbereich 500–2500 µs, je Servo kalibrierbar.
 
@@ -137,7 +152,7 @@ Unter etwa −3° liegt der Roboter auf den Hüftarmen auf. **Jede** Sollpositio
 
 Posen: Stand `lift 40`, Ruhe `lift 2`, Hüftmitte beim Laufen `hip_out 12`.
 
-**Servomitte bei der Montage:** hip_out ≈ 20°, lift ≈ 30°. Beide Seiten sind gespiegelt eingebaut, das Vorzeichen je Servo klärt die Kalibrierung.
+**Servomitte bei der Montage (Wunsch des Nutzers, 02.01.2027):** hip_out 0°, lift 0°. Hüftbügel rechtwinklig zum Rumpf, Unterseite und Füße ohne TPU-Sohlen flach auf dem Tisch. Der Heber braucht dadurch bis zu 65° Weg in eine Richtung, am echten Servo noch ungeprüft. Beide Seiten sind gespiegelt eingebaut, das Vorzeichen je Servo klärt die Kalibrierung.
 
 ### Gang und Referenzwerte aus der Simulation
 
@@ -218,7 +233,7 @@ Beide laufen auch, wenn das Handy getrennt ist, und lassen sich nur durch NOT-HA
 Gesten sind Daten, keine Sonderfälle im Code: Keyframes mit Zeit, acht Winkeln oder Körperpose (Höhe, Roll, Nick, Gier), Easing, Augen-Ausdruck, Ton. JSON in LittleFS, eingebaute Gesten im Flash. Jede beginnt und endet im Stand und wird vorher in der Simulation geprüft (kein Umkippen, keine Fußkollision).
 
 **Gesten:** Winken, Verbeugen, Nicken, Kopfschütteln, Hula (1 und 3 Runden), Liegestütze, Dehnen wie eine Katze, Wackeltanz, Welle durch alle Beine, Zittern, Freudenhüpfer (nur Körperhub, kein Sprung), Schnüffeln, Pfote geben, Umschauen, Einschlafen, Erschrecken, Siegertanz.
-Winken geht nur mit drei Beinen am Boden: vorher das Gewicht auf das diagonale Bein verlagern (dort `lift` senken), siehe Pose 26° gegenüber 40°.
+Winken und Pfote geben gehen nur mit drei Beinen am Boden: BOB setzt sich vorher hin (Pose `sit` in `sim/gestures.json`).
 
 **Modi**
 
@@ -247,7 +262,7 @@ Eigene Engine, prozedural statt Bitmaps: zwei abgerundete Rechtecke mit Paramete
 
 - Die Firmware läuft mit `lib/motion/walker` (Port von `sim/walker.py`, Prüfwerte `sim/walker_vectors.json`). Gangarten ELEGANT, ZÜGIG, FLOTT, SPRINT kommen aus `studio/gaits/*.json`. Nach Änderungen dort `tools/gen_gaits.py` ausführen, nach Änderungen am Laufkern `sim/make_vectors.py`.
 - Der Charakter (`sim/character.py`, `lib/motion/character`) legt sich nur über Körperhöhe, Neigung und Blick, nie über die Schritte: AUS, RUHIG, NEUGIERIG, FRÖHLICH, SCHÜCHTERN, Stärke 0–100 %.
-- Handy: `{"c":"style","gait":id,"mood":id,"amount":0..1,"speed":0.3..1}`, jedes Feld einzeln möglich. Konsole: `style <gang> <charakter> [staerke] [tempo]`. KIDS läuft immer mit ELEGANT bei 60 % und sperrt Gang und Tempo.
+- Handy: `{"c":"style","gait":id,"mood":id,"amount":0..1,"speed":0.3..1}`, jedes Feld einzeln möglich. Konsole: `style <gang> <charakter> [staerke] [tempo]`.
 - FLOTT und SPRINT verlangen mehr Servotempo als die Firmware-Grenze von 300°/s zulässt. Werte erst nach der Messung echter Servos anpassen.
 
 ## Look: futuristisches Militär-Cockpit
@@ -307,16 +322,16 @@ Eine Seite, ohne Framework und ohne CDN, zusammen unter 250 kB gzip. **Querforma
 Wunsch des Nutzers (27.12.2026): **ein aufgeräumter Status-Screen**, kein Wischen, Unterseiten nur als Taste und nur, wenn sie wirklich nötig sind. Keine Gesten und kein QR-Code am Display, das macht das Handy.
 
 - **STATUS:** Drahtmodell als künstlicher Horizont (`bob_wire.h`), eine Zeile Klartext (was zu tun ist oder fehlt), Handy, WLAN, Gang, Charakter, Taste **EIN-/AUSSCHALTEN** (0,6 s halten)
-- **MEHR:** Helligkeit, Bild drehen, KIDS-Sperre, WLAN-Name und Passwort als Text, Kalibrierstand, Version. Springt nach 60 s zurück
+- **MEHR:** Helligkeit, Bild drehen, WLAN-Name und Passwort als Text, Kalibrierstand, Version. Springt nach 60 s zurück
 
 NOT-HALT ist immer an derselben Stelle erreichbar. Tasten mindestens 56 px hoch. Am PC-USB bleibt das Bild an, sonst nach 5 min gedimmt (noch lesbar), nach 30 min in Ruhe aus. Bewegung oder Berührung weckt. Statische Elemente leicht verschieben (AMOLED).
 
 ## Kalibrierung (Assistent am Handy)
 
 1. **Roboter aufbocken**, Füße frei. Servohebel noch ohne Schrauben.
-2. Alle Servos auf 1500 µs. Hebel so aufstecken, dass hip_out ≈ 20° und lift ≈ 30° sind.
+2. Alle Servos auf 1500 µs. Hebel so aufstecken, dass hip_out und lift 0° sind (Hüfte rechtwinklig, Unterseite und Füße ohne Sohlen flach auf dem Tisch).
 3. Je Servo einzeln: Pin prüfen (zuckt das richtige Gelenk?), Richtung, Nullpunkt in 1°-Schritten, zweiter Punkt für den Maßstab.
-4. Fahrt an die weichen Grenzen mit 30°/s, jederzeit abbrechbar.
+4. Fahrt an die weichen Grenzen mit 30°/s, jederzeit abbrechbar. Danach Heber automatisch mit dem Lagesensor nachstellen (ohne Sohlen, flach auf dem Tisch).
 5. IMU: auf ebenem Boden Nulllage speichern, Achsen durch Kippen erkennen.
 6. Speichern im NVS, Export und Import als JSON.
 
@@ -366,7 +381,7 @@ python studio/server.py        # Bewegungsstudio: http://localhost:8090
 ## Offen (beim Nutzer erfragen)
 
 - ~~Board-Version V1 oder V1.1?~~ V1.1, per Testbild bestätigt (25.12.2026)
-- Ein/Aus-Taster hinten, Ladebuchse und Messteiler am Akku: noch nicht entschieden (`docs/PROJEKTSTAND.md`)
+- Ein/Aus-Taster hinten, Ladebuchse und Messteiler am Akku: noch nicht entschieden (`docs/KONSTRUKTION.md`)
 - Sind die Servos wie oben verdrahtet?
 - Reale Servowerte: Pulsbereich und Geschwindigkeit (angenommen 500–2500 µs, 0,18 N·m)
 - In welche Richtung soll das Display lesbar sein?
